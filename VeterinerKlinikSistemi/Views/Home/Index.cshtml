@@ -1,0 +1,124 @@
+﻿@model VeterinerKlinikSistemi.ViewModels.AnaSayfaViewModel
+@{
+    ViewData["Title"] = "Genel Bakış";
+}
+
+<!-- Üst Durum Şeridi -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <span class="vet-status-chip">
+        <i class="bi bi-check-circle-fill" style="color: #7e22ce;"></i>
+        Sterilizasyon & Hijyen: Onaylandı
+    </span>
+    <span class="vet-status-chip">
+        <i class="bi bi-clock" style="color: #db2777;"></i>
+        Hafta İçi: @Model.Klinik.HaftaIciSaatleri
+    </span>
+    <span class="vet-status-chip">
+        <i class="bi bi-snow2" style="color: #9333ea;"></i>
+        Soğuk Zincir Aşı Dolabı: 3.8°C
+    </span>
+    <span class="vet-status-chip">
+        <i class="bi bi-telephone-inbound" style="color: #db2777;"></i>
+        Acil Hat: @Model.Klinik.AcilDestekHatti
+    </span>
+</div>
+
+<!-- Pembe-Mor Karşılama Kartı -->
+<div class="vet-hero-card mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-7">
+            <h1 class="h4 fw-bold mb-1">Güvenli, Şeffaf ve Özenli Veteriner Sağlık Yönetimi</h1>
+            <p class="text-muted small mb-0">
+                @Model.Klinik.KlinikAdi (@Model.Klinik.SubeBilgisi) • Bugün randevu, aşı takvimi ve hasta takip süreçleri aktif.
+            </p>
+        </div>
+        <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+            <span class="vet-hero-badge"><i class="bi bi-lock-fill me-1"></i> Rol Bazlı Güvenli Erişim</span>
+            <span class="vet-hero-badge"><i class="bi bi-cpu me-1"></i> MCP Asistan Hazır</span>
+        </div>
+    </div>
+</div>
+
+<!-- 4'lü Özet Kartları -->
+<div class="row g-3 mb-4">
+    @foreach (var kart in Model.OzetKartlar)
+    {
+        <div class="col-sm-6 col-xl-3">
+            <div class="vet-card h-100">
+                <div class="small text-muted mb-1">@kart.UstBaslik</div>
+                <div class="h4 fw-bold mb-1">@kart.AnaDeger</div>
+                <div class="small text-muted">@kart.AltAciklama</div>
+                <div class="vet-progress">
+                    <div class="h-100 vet-progress-bar-@kart.TemaRengi" style="width: @kart.DolulukYuzdesi%"></div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Alt 2 Kolonlu Panel -->
+<div class="row g-4">
+    <!-- Sol: Bugünkü Randevu Akışı -->
+    <div class="col-lg-7">
+        <div class="vet-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-calendar2-week me-2" style="color: #7e22ce;"></i>Bugünkü Randevu Akışı & Klinik İşlemleri
+                </h2>
+                <span class="small text-muted">Süre Bazlı Çakışma Kontrollü</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                @foreach (var randevu in Model.BugunkuAkis)
+                {
+                    <div class="vet-flow-row">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="vet-time-pill">@randevu.Saat</span>
+                            <div class="vet-letter-circle">@randevu.BasHarf</div>
+                            <div>
+                                <div class="fw-semibold small">
+                                    @randevu.HayvanAdi <span class="text-muted fw-normal">• @randevu.TurVeIrk</span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.78rem;">@randevu.IslemAciklamasi</div>
+                            </div>
+                        </div>
+                        <span class="vet-state-pill @randevu.DurumSinifi">@randevu.Durum</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ: Hasta Takip & Klinik Protokolü -->
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        <div class="vet-card">
+            <h2 class="h6 fw-bold mb-3">
+                <i class="bi bi-heart-pulse me-2" style="color: #db2777;"></i>Evcil Hayvan & Aşı Takip Özeti
+            </h2>
+            <div class="d-flex flex-column gap-3">
+                @foreach (var item in Model.TurBakimListesi)
+                {
+                    <div class="border-bottom pb-2">
+                        <div class="fw-semibold small">@item.HayvanVeTur</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">@item.DetayBilgisi</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="vet-card flex-grow-1">
+            <h2 class="h6 fw-bold mb-3">
+                <i class="bi bi-shield-check me-2" style="color: #7e22ce;"></i>Güvenlik & Klinik İşleyiş Protokolü
+            </h2>
+            <ul class="list-unstyled d-flex flex-column gap-2 mb-0 small text-muted">
+                @foreach (var madde in Model.ProtokolMaddeleri)
+                {
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 mt-1" style="color: #db2777;"></i>
+                        <span>@madde</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,303 @@
+:root {
+  --vet-bg: #faf6fc;
+  --vet-sidebar-bg: #f4ecf9;
+  --vet-card-bg: #ffffff;
+  --vet-border: #eadcf4;
+  --vet-purple: #7e22ce;
+  --vet-purple-soft: #f3e8ff;
+  --vet-pink: #db2777;
+  --vet-pink-soft: #fce7f3;
+  --vet-text-main: #23192d;
+  --vet-text-muted: #6b5b7b;
+}
+
+body {
+  background-color: var(--vet-bg);
+  color: var(--vet-text-main);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  margin: 0;
+}
+
+/* Ana İskelet */
+.vet-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sol Yan Menü */
+.vet-sidebar {
+  width: 268px;
+  background-color: var(--vet-sidebar-bg);
+  border-right: 1px solid var(--vet-border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+  flex-shrink: 0;
+}
+
+.vet-brand-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--vet-border);
+  margin-bottom: 1rem;
+}
+
+.vet-brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--vet-purple), var(--vet-pink));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+
+.vet-nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.vet-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.62rem 0.85rem;
+  border-radius: 10px;
+  color: var(--vet-text-main);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.vet-nav-link:hover {
+  background-color: #ede0f7;
+  color: var(--vet-purple);
+}
+
+.vet-nav-link.active {
+  background: linear-gradient(90deg, var(--vet-purple-soft), var(--vet-pink-soft));
+  color: var(--vet-purple);
+  font-weight: 600;
+  border: 1px solid #e2c6f7;
+}
+
+.vet-nav-subbadge {
+  display: inline-block;
+  margin-left: 2.15rem;
+  margin-top: -0.15rem;
+  margin-bottom: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  border-radius: 6px;
+  background-color: var(--vet-pink-soft);
+  color: var(--vet-pink);
+  font-weight: 600;
+}
+
+.vet-sidebar-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--vet-border);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+}
+
+.vet-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--vet-purple-soft);
+  color: var(--vet-purple);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  position: relative;
+}
+
+.vet-online-dot {
+  width: 9px;
+  height: 9px;
+  background-color: var(--vet-pink);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+}
+
+/* Sağ İçerik Alanı */
+.vet-main-area {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vet-topbar {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--vet-border);
+  padding: 0.85rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.vet-search-box {
+  max-width: 440px;
+  width: 100%;
+  position: relative;
+}
+
+.vet-search-box input {
+  background-color: #faf6fc;
+  border: 1px solid var(--vet-border);
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem 0.5rem 2.3rem;
+  font-size: 0.88rem;
+  width: 100%;
+}
+
+.vet-search-box i {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--vet-text-muted);
+}
+
+.vet-btn-gradient {
+  background: linear-gradient(135deg, var(--vet-purple), var(--vet-pink));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.52rem 1.05rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vet-btn-gradient:hover {
+  opacity: 0.92;
+  color: #fff;
+}
+
+/* Üst Durum Hapları */
+.vet-status-chip {
+  background-color: #fff;
+  border: 1px solid var(--vet-border);
+  border-radius: 999px;
+  padding: 0.32rem 0.85rem;
+  font-size: 0.8rem;
+  color: var(--vet-text-main);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Karşılama Bannerı */
+.vet-hero-card {
+  background: linear-gradient(120deg, #f5e9ff 0%, #ffeaf4 100%);
+  border: 1px solid #e7cdf7;
+  border-radius: 14px;
+  padding: 1.35rem 1.6rem;
+}
+
+.vet-hero-badge {
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid #e5c6f5;
+  border-radius: 8px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+  color: var(--vet-purple);
+  font-weight: 500;
+}
+
+/* Genel Kartlar */
+.vet-card {
+  background-color: var(--vet-card-bg);
+  border: 1px solid var(--vet-border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: 0 2px 10px rgba(126, 34, 206, 0.03);
+}
+
+.vet-progress {
+  height: 5px;
+  background-color: #f2eaf8;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.85rem;
+}
+
+.vet-progress-bar-mor { background-color: #8925e0; }
+.vet-progress-bar-pembe { background-color: #e2498e; }
+.vet-progress-bar-orkide { background-color: #a855f7; }
+.vet-progress-bar-gul { background-color: #ec4899; }
+
+/* Randevu Satırları */
+.vet-flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #f1e6f8;
+  border-radius: 11px;
+  background-color: #fcfaff;
+}
+
+.vet-time-pill {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--vet-text-main);
+  min-width: 46px;
+}
+
+.vet-letter-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--vet-purple-soft), var(--vet-pink-soft));
+  color: var(--vet-purple);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vet-state-pill {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.durum-tamamlandi { background-color: #f3e8ff; color: #6b21a8; }
+.durum-muayenede { background-color: #fce7f3; color: #be185d; }
+.durum-siradaki { background-color: #fae8ff; color: #86198f; }
+.durum-bekliyor { background-color: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
+
+@media (max-width: 991.98px) {
+  .vet-shell { flex-direction: column; }
+  .vet-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--vet-border); }
+}
