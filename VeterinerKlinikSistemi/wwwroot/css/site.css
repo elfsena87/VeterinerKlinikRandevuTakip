@@ -14,7 +14,8 @@
 body {
   background-color: var(--vet-bg);
   color: var(--vet-text-main);
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
@@ -300,4 +301,165 @@ body {
 @media (max-width: 991.98px) {
   .vet-shell { flex-direction: column; }
   .vet-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--vet-border); }
+
+ .vet-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
+
+.vet-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.48rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid #d8b4fe;
+  background-color: var(--vet-purple-soft);
+  color: var(--vet-purple);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.vet-btn-outline:hover {
+  background-color: #e9d5ff;
+  color: var(--vet-purple);
+}
+
+.vet-user-chip {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--vet-text-main);
+  background-color: var(--vet-pink-soft);
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+}
+
+.vet-center-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem 1rem;
+}
+
+.vet-form-card {
+  width: 100%;
+  max-width: 430px;
+  background-color: #ffffff;
+  border: 1px solid var(--vet-border);
+  border-radius: 20px;
+  padding: 2.25rem;
+  box-shadow: 0 12px 32px rgba(126, 34, 206, 0.06);
+}
+
+.vet-form-card-wide {
+  max-width: 500px;
+}
+
+.vet-form-top {
+  margin-bottom: 1.75rem;
+}
+
+.vet-pill-badge {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--vet-purple-soft), var(--vet-pink-soft));
+  color: var(--vet-purple);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 0.65rem;
+}
+
+.vet-form-top h1 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+  color: var(--vet-text-main);
+}
+
+.vet-form-top p {
+  font-size: 0.88rem;
+  color: var(--vet-text-muted);
+  margin: 0;
+}
+
+.vet-group {
+  margin-bottom: 1.1rem;
+}
+
+.vet-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--vet-text-main);
+  margin-bottom: 0.4rem;
+}
+
+.vet-control {
+  width: 100%;
+  padding: 0.62rem 0.9rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: var(--vet-text-main);
+  background-color: #fcfaff;
+  border: 1px solid var(--vet-border);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.vet-control:focus {
+  background-color: #ffffff;
+  border-color: var(--vet-purple);
+  box-shadow: 0 0 0 3px rgba(126, 34, 206, 0.12);
+}
+
+.vet-pass-wrap {
+  position: relative;
+}
+
+.vet-pass-wrap .vet-control {
+  padding-right: 2.5rem;
+}
+
+.vet-pass-toggle {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--vet-text-muted);
+  cursor: pointer;
+}
+
+.vet-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--vet-text-muted);
+  cursor: pointer;
+}
+
+.vet-text-link {
+  color: var(--vet-pink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vet-text-link:hover {
+  color: var(--vet-purple);
+  text-decoration: underline;
+}
+
+.vet-form-bottom {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--vet-border);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--vet-text-muted);
+} }

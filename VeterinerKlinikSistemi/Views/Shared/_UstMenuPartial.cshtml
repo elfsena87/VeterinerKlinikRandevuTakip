@@ -1,17 +1,29 @@
 <header class="vet-topbar">
-    <div class="vet-search-box">
+    <form class="vet-search-box" asp-controller="Home" asp-action="Index" method="get">
         <i class="bi bi-search"></i>
-        <input type="text" placeholder="Protokol no, hasta adı, sahip veya tür ara..." aria-label="Arama" />
-    </div>
+        <input type="search" name="q" placeholder="Hasta adı, sahip veya randevu ara..." />
+    </form>
 
-    <div class="d-flex align-items-center gap-3">
-        <a href="#" class="vet-btn-gradient">
-            <i class="bi bi-plus-lg"></i> Yeni Hasta Girişi
-        </a>
-        <span class="position-relative text-muted fs-5" title="Bildirimler">
-            <i class="bi bi-bell"></i>
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill"
-                  style="background-color: #db2777; font-size: 0.65rem;">3</span>
-        </span>
+    <div class="d-flex align-items-center gap-2">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span class="badge rounded-pill text-dark px-3 py-2" style="background-color: #fce7f3;">
+                <i class="bi bi-person-circle me-1"></i> @User.Identity.Name
+            </span>
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="m-0">
+                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-3">Çıkış</button>
+            </form>
+        }
+        else
+        {
+            <a asp-controller="Hesap" asp-action="Giris"
+               class="btn btn-sm bg-white border rounded-3 px-3 py-2 fw-semibold text-decoration-none"
+               style="color: #7e22ce; border-color: #e2c6f7 !important;">
+                Giriş Yap
+            </a>
+            <a asp-controller="Hesap" asp-action="KayitOl" class="vet-btn-gradient">
+                Üye Ol
+            </a>
+        }
     </div>
 </header>
