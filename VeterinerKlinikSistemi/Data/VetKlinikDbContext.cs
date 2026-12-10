@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Entities;
 
 namespace VeterinerKlinikSistemi.Data
 {
-    public class VetKlinikDbContext : DbContext
+    public class VetKlinikDbContext : IdentityDbContext<Kullanici>
     {
         public VetKlinikDbContext(DbContextOptions<VetKlinikDbContext> options) : base(options)
         {
@@ -23,7 +24,7 @@ namespace VeterinerKlinikSistemi.Data
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<VeterinerHizmet>()
-                .HasKey(x => new { x.VeterinerId, x.HizmetId });
+                .HasKey(vh => new { vh.VeterinerId, vh.HizmetId });
 
             modelBuilder.Entity<Randevu>()
                 .HasOne(r => r.Veteriner)
