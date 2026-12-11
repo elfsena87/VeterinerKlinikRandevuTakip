@@ -1,17 +1,21 @@
 <header class="vet-topbar">
-    <form class="vet-search-box" asp-controller="Home" asp-action="Index" method="get">
+    <form class="vet-search-box" asp-controller="Hayvan" asp-action="Index" method="get">
         <i class="bi bi-search"></i>
-        <input type="search" name="q" placeholder="Hasta adı, sahip veya randevu ara..." />
+        <input type="search" name="arama" value="@ViewBag.Arama" placeholder="Hasta adı, tür veya ırk ara..." />
     </form>
 
     <div class="d-flex align-items-center gap-2">
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <span class="badge rounded-pill text-dark px-3 py-2" style="background-color: #fce7f3;">
+            <a asp-controller="Hayvan" asp-action="Ekle" class="vet-btn-gradient">
+                <i class="bi bi-plus-lg"></i> Yeni Hasta
+            </a>
+            <span class="badge rounded-pill text-dark px-3 py-2 d-none d-md-inline-flex align-items-center"
+                  style="background-color: #fce7f3;">
                 <i class="bi bi-person-circle me-1"></i> @User.Identity.Name
             </span>
             <form asp-controller="Hesap" asp-action="Cikis" method="post" class="m-0">
-                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-3">Çıkış</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2">Çıkış</button>
             </form>
         }
         else

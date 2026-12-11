@@ -1,0 +1,84 @@
+@model VeterinerKlinikSistemi.ViewModels.HayvanFormViewModel
+@{
+    ViewData["Title"] = "Hasta Düzenle";
+}
+
+<div class="py-3">
+    <div class="vet-card mx-auto p-4 p-md-5" style="max-width: 560px; border-radius: 20px;">
+        <div class="mb-4">
+            <span class="badge rounded-pill px-3 py-2 mb-2"
+                  style="background-color: #fce7f3; color: #db2777; font-weight: 600;">
+                Bilgi Güncelleme
+            </span>
+            <h1 class="h4 fw-bold mb-1">@Model.Ad — Kartı Düzenle</h1>
+            <p class="text-muted small mb-0">Güncel kilo, yaş veya cins bilgilerini kaydedin.</p>
+        </div>
+
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="MevcutFotoUrl" />
+
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label small fw-semibold"></label>
+                <input asp-for="Ad" class="form-control py-2"
+                       style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;" />
+                <span asp-validation-for="Ad" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="Tur" class="form-label small fw-semibold"></label>
+                    <select asp-for="Tur" class="form-select py-2"
+                            style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;">
+                        <option value="Kedi">Kedi</option>
+                        <option value="Köpek">Köpek</option>
+                        <option value="Kuş">Kuş</option>
+                        <option value="Tavşan">Tavşan</option>
+                        <option value="Diğer">Diğer</option>
+                    </select>
+                </div>
+
+                <div class="col-sm-6">
+                    <label asp-for="Irk" class="form-label small fw-semibold"></label>
+                    <input asp-for="Irk" class="form-control py-2"
+                           style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;" />
+                    <span asp-validation-for="Irk" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="DogumTarihi" class="form-label small fw-semibold"></label>
+                    <input asp-for="DogumTarihi" type="date" class="form-control py-2"
+                           style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;" />
+                </div>
+
+                <div class="col-sm-6">
+                    <label asp-for="Kilo" class="form-label small fw-semibold"></label>
+                    <input asp-for="Kilo" type="number" step="0.1" class="form-control py-2"
+                           style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;" />
+                    <span asp-validation-for="Kilo" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Fotograf" class="form-label small fw-semibold">Yeni Fotoğraf (Değiştirmek için seçin)</label>
+                <input asp-for="Fotograf" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control"
+                       style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;" />
+                <span asp-validation-for="Fotograf" class="text-danger small"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a asp-action="Index" class="btn bg-white border rounded-3 px-4 py-2 fw-semibold text-muted"
+                   style="border-color: #e5d4f3 !important;">
+                    Vazgeç
+                </a>
+                <button type="submit" class="vet-btn-gradient flex-grow-1 justify-content-center py-2">
+                    Değişiklikleri Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

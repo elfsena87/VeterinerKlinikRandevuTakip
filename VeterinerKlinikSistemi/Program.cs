@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Entities;
+using VeterinerKlinikSistemi.Services;
 using VeterinerKlinikSistemi.Settings;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -33,6 +34,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
+builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

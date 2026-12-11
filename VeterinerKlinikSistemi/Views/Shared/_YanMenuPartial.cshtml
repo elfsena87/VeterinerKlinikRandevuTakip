@@ -1,3 +1,6 @@
+@{
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+}
 <aside class="vet-sidebar">
     <div class="vet-brand-box">
         <div class="vet-brand-logo">
@@ -21,8 +24,11 @@
             </a>
         </li>
         <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-folder2-open"></i> Hasta Kartları & Dosyalar
+         
+            <a asp-controller="Hayvan" asp-action="Index"
+   class="vet-nav-link @(aktifController == "Hayvan" ? "active" : "")">
+    <i class="bi bi-heart-pulse"></i>
+    <span>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Hasta Kartları" : "Evcil Hayvanlarım")</span>
             </a>
         </li>
         <li>
