@@ -1,0 +1,239 @@
+@model VeterinerKlinikSistemi.ViewModels.HizmetFormViewModel
+@{
+    bool duzenlemeModu = Model.Id > 0;
+    ViewData["Title"] = duzenlemeModu ? "Hizmet Tarifesini Güncelle" : "Yeni Klinik Hizmeti Tanımla";
+}
+
+<style>
+    .klinik-girdi {
+        border-radius: 12px;
+        border: 1px solid #e5d4f3;
+        background-color: #fcfaff;
+        transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+    }
+
+    .klinik-girdi:focus {
+        background-color: #ffffff;
+        border-color: #9333ea;
+        box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.12);
+    }
+
+    .klinik-ek {
+        border-radius: 12px;
+        border: 1px solid #e5d4f3;
+        background-color: #f5ecff;
+        color: #7e22ce;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .sure-etiket {
+        border: 1px solid #e5d4f3;
+        background-color: #fcfaff;
+        color: #6b21a8;
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .18s ease;
+    }
+
+    .sure-etiket:hover,
+    .sure-etiket.aktif {
+        background: linear-gradient(135deg, #7e22ce, #db2777);
+        border-color: transparent;
+        color: #ffffff;
+    }
+
+    .canli-onizleme-kart {
+        border-radius: 20px;
+        background: linear-gradient(160deg, #ffffff 0%, #faf5ff 60%, #fdf2f8 100%);
+        border: 1px dashed #d8b4fe;
+    }
+</style>
+
+<div class="py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-2 mb-2"
+                  style="background-color: @(duzenlemeModu ? "#fce7f3" : "#f3e8ff"); color: @(duzenlemeModu ? "#db2777" : "#7e22ce");">
+                <i class="bi @(duzenlemeModu ? "bi-pencil-square" : "bi-plus-circle") me-1"></i>
+                @(duzenlemeModu ? "Tarife Düzenleme" : "Yeni Hizmet Kalemi")
+            </span>
+            <h1 class="h4 fw-bold mb-0">@ViewData["Title"]</h1>
+        </div>
+
+        <a asp-action="Index" class="btn btn-sm bg-white border rounded-3 px-3 py-2 fw-semibold"
+           style="color: #7e22ce; border-color: #e2c6f7 !important;">
+            <i class="bi bi-arrow-left me-1"></i> Yönetim Paneline Dön
+        </a>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+            <div class="vet-card p-4 p-md-5" style="border-radius: 22px;">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-3"></div>
+
+                <form asp-action="HizmetKaydet" method="post" id="hizmetFormu">
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="mb-4">
+                        <label asp-for="HizmetAdi" class="form-label small fw-semibold"></label>
+                        <input asp-for="HizmetAdi" id="inpHizmetAdi" class="form-control klinik-girdi py-2"
+                               placeholder="Örn: Kapsamlı Genel Muayene, Karma Aşı Uygulaması" />
+                        <span asp-validation-for="HizmetAdi" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label asp-for="SureDakika" class="form-label small fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="SureDakika" id="inpSure" type="number" min="10" max="260"
+                                       class="form-control klinik-girdi py-2" />
+                                <span class="input-group-text klinik-ek">dk</span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mt-2" id="sureSeciciler">
+                                @foreach (var dk in new[] { 15, 20, 30, 45, 60 })
+                                {
+                                    <button type="button" class="sure-etiket @(Model.SureDakika == dk ? "aktif" : "")"
+                                            data-sure="@dk">
+                                        @dk dk
+                                    </button>
+                                }
+                            </div>
+                            <span asp-validation-for="SureDakika" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label asp-for="Ucret" class="form-label small fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="Ucret" id="inpUcret" type="number" step="0.01" min="0" max="60000"
+                                       class="form-control klinik-girdi py-2" placeholder="0,00" />
+                                <span class="input-group-text klinik-ek">₺</span>
+                            </div>
+                            <div class="form-text small text-muted mt-2">
+                                KDV dahil güncel poliklinik tarife bedeli.
+                            </div>
+                            <span asp-validation-for="Ucret" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label asp-for="Aciklama" class="form-label small fw-semibold mb-0"></label>
+                            <small class="text-muted" id="karakterSayac">@(Model.Aciklama?.Length ?? 0) / 300</small>
+                        </div>
+                        <textarea asp-for="Aciklama" id="inpAciklama" rows="3" maxlength="300"
+                                  class="form-control klinik-girdi"
+                                  placeholder="İşlem kapsamında yapılan kontroller, ön hazırlık veya hekim notları..."></textarea>
+                        <span asp-validation-for="Aciklama" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2 pt-2">
+                        <a asp-action="Index" class="btn bg-white border rounded-3 px-4 py-2 text-muted fw-semibold"
+                           style="border-color: #e5d4f3 !important;">
+                            Vazgeç
+                        </a>
+                        <button type="submit" class="vet-btn-gradient flex-grow-1 justify-content-center py-2">
+                            <i class="bi bi-check2-circle me-1"></i>
+                            @(duzenlemeModu ? "Değişiklikleri Uygula" : "Hizmeti Tarifeye Ekle")
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="canli-onizleme-kart p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <span class="small fw-bold text-uppercase" style="color: #7e22ce; letter-spacing: .04em;">
+                        <i class="bi bi-eye me-1"></i> Canlı Randevu Kartı Önizlemesi
+                    </span>
+                    <span class="badge rounded-pill bg-white text-dark border px-2 py-1" style="border-color: #eadcf4 !important;">
+                        Aktif Tarife
+                    </span>
+                </div>
+
+                <div class="bg-white p-3 rounded-4 shadow-sm" style="border: 1px solid #eadcf4;">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <h2 class="h6 fw-bold mb-0" id="onizlemeAd">
+                            @(string.IsNullOrWhiteSpace(Model.HizmetAdi) ? "Hizmet Adı Bekleniyor..." : Model.HizmetAdi)
+                        </h2>
+                        <span class="badge rounded-pill px-3 py-2"
+                              style="background-color: #f3e8ff; color: #7e22ce; font-size: 0.85rem;"
+                              id="onizlemeUcret">
+                            @Model.Ucret.ToString("N2") ₺
+                        </span>
+                    </div>
+
+                    <p class="text-muted small mb-3" id="onizlemeAciklama">
+                        @(string.IsNullOrWhiteSpace(Model.Aciklama)
+                            ? "Hasta sahipleri randevu oluştururken burada işlem açıklamasını görecek."
+                            : Model.Aciklama)
+                    </p>
+
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top small text-muted"
+                         style="border-color: #f3e8ff !important;">
+                        <span><i class="bi bi-clock-history me-1" style="color: #db2777;"></i> Tahmini Süre</span>
+                        <strong class="text-dark" id="onizlemeSure">@Model.SureDakika dakika</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const inpAd = document.getElementById('inpHizmetAdi');
+        const inpSure = document.getElementById('inpSure');
+        const inpUcret = document.getElementById('inpUcret');
+        const inpAciklama = document.getElementById('inpAciklama');
+
+        const onizlemeAd = document.getElementById('onizlemeAd');
+        const onizlemeSure = document.getElementById('onizlemeSure');
+        const onizlemeUcret = document.getElementById('onizlemeUcret');
+        const onizlemeAciklama = document.getElementById('onizlemeAciklama');
+        const karakterSayac = document.getElementById('karakterSayac');
+        const sureButonlari = document.querySelectorAll('.sure-etiket');
+
+        const butonDurumunuGuncelle = (deger) => {
+            sureButonlari.forEach(btn => {
+                btn.classList.toggle('aktif', Number(btn.dataset.sure) === Number(deger));
+            });
+        };
+
+        inpAd?.addEventListener('input', () => {
+            onizlemeAd.textContent = inpAd.value.trim() || 'Hizmet Adı Bekleniyor...';
+        });
+
+        inpSure?.addEventListener('input', () => {
+            const dk = inpSure.value || 0;
+            onizlemeSure.textContent = `${dk} dakika`;
+            butonDurumunuGuncelle(dk);
+        });
+
+        inpUcret?.addEventListener('input', () => {
+            const tutar = parseFloat(inpUcret.value.replace(',', '.')) || 0;
+            onizlemeUcret.textContent = tutar.toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }) + ' ₺';
+        });
+
+        inpAciklama?.addEventListener('input', () => {
+            const metin = inpAciklama.value;
+            karakterSayac.textContent = `${metin.length} / 300`;
+            onizlemeAciklama.textContent = metin.trim() ||
+                'Hasta sahipleri randevu oluştururken burada işlem açıklamasını görecek.';
+        });
+
+        sureButonlari.forEach(btn => {
+            btn.addEventListener('click', () => {
+                inpSure.value = btn.dataset.sure;
+                inpSure.dispatchEvent(new Event('input'));
+            });
+        });
+    })();
+</script>

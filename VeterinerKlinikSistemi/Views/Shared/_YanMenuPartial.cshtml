@@ -14,7 +14,7 @@
 
     <ul class="vet-nav-list">
         <li>
-            <a class="vet-nav-link active" asp-controller="Home" asp-action="Index">
+            <a class="vet-nav-link @(aktifController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">
                 <i class="bi bi-house-heart"></i> Genel Bakış
             </a>
         </li>
@@ -24,11 +24,10 @@
             </a>
         </li>
         <li>
-         
             <a asp-controller="Hayvan" asp-action="Index"
-   class="vet-nav-link @(aktifController == "Hayvan" ? "active" : "")">
-    <i class="bi bi-heart-pulse"></i>
-    <span>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Hasta Kartları" : "Evcil Hayvanlarım")</span>
+               class="vet-nav-link @(aktifController == "Hayvan" ? "active" : "")">
+                <i class="bi bi-heart-pulse"></i>
+                <span>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Hasta Kartları" : "Evcil Hayvanlarım")</span>
             </a>
         </li>
         <li>
@@ -47,11 +46,16 @@
                 <i class="bi bi-shield-plus"></i> Aşı Takvimi & Kayıtlar
             </a>
         </li>
-        <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-person-badge"></i> Veteriner Hekimler
-            </a>
-        </li>
+        @if (User.IsInRole("Admin"))
+        {
+            <li>
+                <a asp-controller="Yonetim" asp-action="Index"
+                   class="vet-nav-link @(aktifController == "Yonetim" ? "active" : "")">
+                    <i class="bi bi-hospital"></i>
+                    <span>Klinik & Hekim Yönetimi</span>
+                </a>
+            </li>
+        }
         <li>
             <a class="vet-nav-link" href="#">
                 <i class="bi bi-sliders"></i> Klinik Güvenlik & Ayarlar

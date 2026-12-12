@@ -23,6 +23,8 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
     options.Password.RequireUppercase = false;
     options.Password.RequireNonAlphanumeric = false;
     options.User.RequireUniqueEmail = true;
+    options.User.AllowedUserNameCharacters =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+çÇğĞıİöÖşŞüÜ";
 })
 .AddEntityFrameworkStores<VetKlinikDbContext>()
 .AddDefaultTokenProviders();
@@ -35,6 +37,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
+builder.Services.AddScoped<IKlinikYonetimServisi, KlinikYonetimServisi>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

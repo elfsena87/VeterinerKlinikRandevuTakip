@@ -1,0 +1,89 @@
+@model VeterinerKlinikSistemi.ViewModels.VeterinerFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Veteriner Hekim" : "Hekim Bilgilerini Düzenle";
+}
+
+<div class="py-3">
+    <div class="vet-card mx-auto p-4 p-md-5" style="max-width: 580px; border-radius: 20px;">
+        <h1 class="h4 fw-bold mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted small mb-4">Hekim profilini ve verebileceği klinik hizmetleri belirleyin.</p>
+
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+        <form asp-action="VeterinerKaydet" method="post">
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="AdSoyad" class="form-label small fw-semibold"></label>
+                <input asp-for="AdSoyad" class="form-control py-2"
+                       style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;"
+                       placeholder="Örn: Dr. Kerem Aydın" />
+                <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+            </div>
+
+            @if (Model.Id == 0)
+            {
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-7">
+                        <label asp-for="Email" class="form-label small fw-semibold"></label>
+                        <input asp-for="Email" class="form-control py-2"
+                               style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;"
+                               placeholder="dr.kerem@sefkatvet.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-5">
+                        <label asp-for="Sifre" class="form-label small fw-semibold"></label>
+                        <input asp-for="Sifre" class="form-control py-2"
+                               style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;" />
+                        <span asp-validation-for="Sifre" class="text-danger small"></span>
+                    </div>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="UzmanlikAlani" class="form-label small fw-semibold"></label>
+                <input asp-for="UzmanlikAlani" class="form-control py-2"
+                       style="border-radius: 11px; border-color: #e5d4f3; background-color: #fcfaff;"
+                       placeholder="Örn: Cerrahi ve Ortopedi" />
+                <span asp-validation-for="UzmanlikAlani" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Verebildiği Hizmetler</label>
+                @if (!Model.TumHizmetler.Any())
+                {
+                    <div class="text-muted small">Önce hizmet tanımlamalısınız.</div>
+                }
+                else
+                {
+                    <div class="p-3 rounded-4 d-flex flex-column gap-2"
+                         style="background-color: #fcfaff; border: 1px solid #e5d4f3;">
+                        @foreach (var h in Model.TumHizmetler)
+                        {
+                            bool secili = Model.SeciliHizmetIdler.Contains(h.Id);
+                            <label class="d-flex align-items-center justify-content-between small m-0" style="cursor: pointer;">
+                                <span>
+                                    <input type="checkbox" name="SeciliHizmetIdler" value="@h.Id"
+                                           checked="@secili" class="form-check-input me-2" />
+                                    @h.HizmetAdi
+                                </span>
+                                <span class="text-muted">@h.Ucret.ToString("N0") ₺</span>
+                            </label>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="form-check mb-4">
+                <input asp-for="AktifMi" class="form-check-input" />
+                <label asp-for="AktifMi" class="form-check-label small"></label>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a asp-action="Index" class="btn bg-white border rounded-3 px-4 py-2 text-muted fw-semibold"
+                   style="border-color: #e5d4f3 !important;">Vazgeç</a>
+                <button type="submit" class="vet-btn-gradient flex-grow-1 justify-content-center py-2">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>

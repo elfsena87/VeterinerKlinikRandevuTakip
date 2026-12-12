@@ -1,0 +1,150 @@
+@model VeterinerKlinikSistemi.ViewModels.KlinikYonetimIndexViewModel
+@{
+    ViewData["Title"] = "Klinik & Hekim Yönetimi";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Klinik & Kadro Yönetimi</h1>
+        <p class="text-muted small mb-0">Hizmet tarifelerini, veteriner hekim uzmanlıklarını ve çalışma saatlerini yönetin.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-action="HizmetEkle" class="btn bg-white border rounded-3 px-3 py-2 fw-semibold"
+           style="color: #7e22ce; border-color: #e2c6f7 !important;">
+            <i class="bi bi-plus-circle me-1"></i> Yeni Hizmet
+        </a>
+        <a asp-action="VeterinerEkle" class="vet-btn-gradient">
+            <i class="bi bi-person-plus"></i> Yeni Hekim Ekle
+        </a>
+    </div>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success border-0 rounded-4 py-2 px-3 small mb-4">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Mesaj"]
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Hata"]
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="vet-card p-4 h-100" style="border-radius: 20px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-clipboard2-pulse me-1" style="color: #7e22ce;"></i> Klinik Hizmetleri (@Model.Hizmetler.Count)
+                </h2>
+            </div>
+
+            @if (!Model.Hizmetler.Any())
+            {
+                <p class="text-muted small mb-0">Henüz hizmet tanımlanmamış. "Yeni Hizmet" butonundan muayene veya aşı kalemleri ekleyin.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var h in Model.Hizmetler)
+                    {
+                        <div class="p-3 rounded-4 d-flex justify-content-between align-items-center gap-2"
+                             style="background-color: #fcfaff; border: 1px solid #eadcf4;">
+                            <div>
+                                <div class="fw-bold small">@h.HizmetAdi</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">
+                                    @h.SureDakika dk • <strong style="color: #7e22ce;">@h.Ucret.ToString("N2") ₺</strong>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-1">
+                                <a asp-action="HizmetDuzenle" asp-route-id="@h.Id"
+                                   class="btn btn-sm bg-white border rounded-3 px-2"
+                                   style="color: #7e22ce; border-color: #e2c6f7 !important;">
+                                    Düzenle
+                                </a>
+                                <form asp-action="HizmetSil" asp-route-id="@h.Id" method="post"
+                                      onsubmit="return confirm('@h.HizmetAdi hizmetini silmek istiyor musunuz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-2">Sil</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="vet-card p-4 h-100" style="border-radius: 20px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-person-badge me-1" style="color: #db2777;"></i> Veteriner Hekimler (@Model.Veterinerler.Count)
+                </h2>
+            </div>
+
+            <div class="d-flex flex-column gap-3">
+                @foreach (var v in Model.Veterinerler)
+                {
+                    <div class="p-3 rounded-4" style="background-color: #fcfaff; border: 1px solid #eadcf4;">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="fw-bold small">@v.AdSoyad</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">@v.UzmanlikAlani</div>
+                            </div>
+                            <span class="badge rounded-pill"
+                                  style="background-color: @(v.AktifMi ? "#dcfce7" : "#f3f4f6"); color: @(v.AktifMi ? "#15803d" : "#6b7280");">
+                                @(v.AktifMi ? "Aktif" : "Pasif")
+                            </span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            @if (v.HizmetAdlari.Any())
+                            {
+                                @foreach (var ad in v.HizmetAdlari)
+                                {
+                                    <span class="badge rounded-pill"
+                                          style="background-color: #f3e8ff; color: #7e22ce; font-weight: 500;">
+                                        @ad
+                                    </span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted" style="font-size: 0.76rem;">Henüz hizmet atanmamış</span>
+                            }
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top"
+                             style="border-color: #f1e6f9 !important;">
+                            <span class="text-muted" style="font-size: 0.76rem;">
+                                <i class="bi bi-clock me-1"></i> @v.MusaitlikGunSayisi gün tanımlı
+                            </span>
+
+                            <div class="d-flex gap-1">
+                                <a asp-action="Musaitlik" asp-route-id="@v.Id"
+                                   class="btn btn-sm bg-white border rounded-3 px-2 fw-semibold"
+                                   style="color: #db2777; border-color: #f5d0fe !important;">
+                                    Saatler
+                                </a>
+                                <a asp-action="VeterinerDuzenle" asp-route-id="@v.Id"
+                                   class="btn btn-sm bg-white border rounded-3 px-2"
+                                   style="color: #7e22ce; border-color: #e2c6f7 !important;">
+                                    Düzenle
+                                </a>
+                                <form asp-action="VeterinerDurumDegistir" asp-route-id="@v.Id" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3 px-2">
+                                        @(v.AktifMi ? "Pasife Al" : "Aktifleştir")
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

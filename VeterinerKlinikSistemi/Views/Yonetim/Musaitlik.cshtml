@@ -1,0 +1,336 @@
+@model VeterinerKlinikSistemi.ViewModels.MusaitlikFormViewModel
+@{
+    ViewData["Title"] = "Haftalık Çalışma Planı";
+
+    var haftaninGunleri = new[]
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+
+    string GunAdi(DayOfWeek gun) => gun switch
+    {
+        DayOfWeek.Monday => "Pazartesi",
+        DayOfWeek.Tuesday => "Salı",
+        DayOfWeek.Wednesday => "Çarşamba",
+        DayOfWeek.Thursday => "Perşembe",
+        DayOfWeek.Friday => "Cuma",
+        DayOfWeek.Saturday => "Cumartesi",
+        _ => "Pazar"
+    };
+
+    string GunKisaAdi(DayOfWeek gun) => gun switch
+    {
+        DayOfWeek.Monday => "Pzt",
+        DayOfWeek.Tuesday => "Sal",
+        DayOfWeek.Wednesday => "Çar",
+        DayOfWeek.Thursday => "Per",
+        DayOfWeek.Friday => "Cum",
+        DayOfWeek.Saturday => "Cmt",
+        _ => "Paz"
+    };
+
+    var gunBazliSaatler = Model.MevcutSaatler.ToLookup(m => m.Gun);
+    int aktifGunSayisi = gunBazliSaatler.Count;
+    int toplamDakika = Model.MevcutSaatler.Sum(m => (int)(m.BitisSaati - m.BaslangicSaati).TotalMinutes);
+    string haftalikSure = toplamDakika == 0
+        ? "0 saat"
+        : (toplamDakika % 60 == 0 ? $"{toplamDakika / 60} saat" : $"{toplamDakika / 60} sa {toplamDakika % 60} dk");
+}
+
+<style>
+    .gun-izgara {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+    }
+
+    .gun-secici-etiket {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 4px;
+        border-radius: 11px;
+        border: 1px solid #e5d4f3;
+        background-color: #fcfaff;
+        color: #581c87;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .18s ease;
+        user-select: none;
+    }
+
+    .btn-check:checked + .gun-secici-etiket {
+        background: linear-gradient(135deg, #7e22ce, #db2777);
+        border-color: transparent;
+        color: #ffffff;
+        box-shadow: 0 4px 10px rgba(126, 34, 206, 0.22);
+    }
+
+    .vardiya-girdi {
+        border-radius: 12px;
+        border: 1px solid #e5d4f3;
+        background-color: #fcfaff;
+    }
+
+    .vardiya-girdi:focus {
+        background-color: #ffffff;
+        border-color: #9333ea;
+        box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.12);
+    }
+
+    .sablon-hap {
+        border: 1px solid #e5d4f3;
+        background-color: #fcfaff;
+        color: #6b21a8;
+        border-radius: 999px;
+        padding: 4px 11px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .16s ease;
+    }
+
+    .sablon-hap:hover {
+        background-color: #f3e8ff;
+        border-color: #c084fc;
+    }
+
+    .gun-satiri {
+        border-radius: 15px;
+        border: 1px solid #eadcf4;
+        background-color: #fcfaff;
+        padding: 12px 14px;
+        transition: border-color .18s ease;
+    }
+
+    .gun-satiri.aktif {
+        background-color: #ffffff;
+        border-color: #d8b4fe;
+    }
+
+    .saat-kapsul {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px 5px 12px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f5ecff, #fdf2f8);
+        border: 1px solid #e9d5ff;
+        color: #581c87;
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    .slot-sil-btn {
+        border: none;
+        background: rgba(219, 39, 119, 0.12);
+        color: #be185d;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        padding: 0;
+        transition: all .15s ease;
+    }
+
+    .slot-sil-btn:hover {
+        background: #be185d;
+        color: #ffffff;
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2"
+              style="background-color: #f3e8ff; color: #7e22ce; font-weight: 600;">
+            <i class="bi bi-calendar-week me-1"></i> Haftalık Mesai Çizelgesi
+        </span>
+        <h1 class="h4 fw-bold mb-1">@Model.VeterinerAdSoyad</h1>
+        <p class="text-muted small mb-0">
+            Haftada <strong>@aktifGunSayisi gün</strong> • Toplam <strong>@haftalikSure</strong> randevu kabul kapasitesi
+        </p>
+    </div>
+
+    <a asp-action="Index" class="btn bg-white border rounded-3 px-3 py-2 small fw-semibold"
+       style="color: #7e22ce; border-color: #e2c6f7 !important;">
+        <i class="bi bi-arrow-left me-1"></i> Yönetim Paneline Dön
+    </a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success border-0 rounded-4 py-2 px-3 small mb-4">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Mesaj"]
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Hata"]
+    </div>
+}
+
+<div class="row g-4 align-items-start">
+    <div class="col-lg-5">
+        <div class="vet-card p-4" style="border-radius: 22px;">
+            <h2 class="h6 fw-bold mb-1">Yeni Mesai Aralığı Tanımla</h2>
+            <p class="text-muted small mb-3">Gün seçin ve saat aralığını belirleyin (en az 30 dk).</p>
+
+            <form asp-action="MusaitlikEkle" method="post">
+                <input type="hidden" asp-for="VeterinerId" />
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Çalışma Günü</label>
+                    <div class="gun-izgara">
+                        @foreach (var gun in haftaninGunleri)
+                        {
+                            var radioId = $"gun_{gun}";
+                            <div>
+                                <input type="radio" name="Gun" id="@radioId" value="@gun"
+                                       class="btn-check" checked="@(Model.Gun == gun)" />
+                                <label for="@radioId" class="gun-secici-etiket">@GunKisaAdi(gun)</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <span class="form-label small fw-semibold d-block mb-2">Hızlı Vardiya Şablonları</span>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="sablon-hap" data-bas="09:00" data-bit="17:00">Tam Gün (09–17)</button>
+                        <button type="button" class="sablon-hap" data-bas="09:00" data-bit="13:00">Sabah (09–13)</button>
+                        <button type="button" class="sablon-hap" data-bas="13:30" data-bit="18:00">Öğleden Sonra</button>
+                        <button type="button" class="sablon-hap" data-bas="18:00" data-bit="22:00">Akşam Nöbeti</button>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label asp-for="BaslangicSaati" class="form-label small fw-semibold"></label>
+                        <input asp-for="BaslangicSaati" id="inpBaslangic" type="time"
+                               class="form-control vardiya-girdi py-2" />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="BitisSaati" class="form-label small fw-semibold"></label>
+                        <input asp-for="BitisSaati" id="inpBitis" type="time"
+                               class="form-control vardiya-girdi py-2" />
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center px-3 py-2 rounded-3 mb-4 small"
+                     style="background-color: #f8f2ff; color: #6b21a8;">
+                    <span><i class="bi bi-hourglass-split me-1"></i> Seçilen Aralık Süresi</span>
+                    <strong id="aralikSureBilgi">8 saat</strong>
+                </div>
+
+                <button type="submit" class="vet-btn-gradient w-100 justify-content-center py-2">
+                    <i class="bi bi-plus-lg me-1"></i> Programa Ekle
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="vet-card p-4" style="border-radius: 22px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">Haftalık Çalışma Matrisi</h2>
+                <span class="small text-muted">@Model.MevcutSaatler.Count zaman dilimi</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                @foreach (var gun in haftaninGunleri)
+                {
+                    var gununSlotlari = gunBazliSaatler[gun].ToList();
+                    bool gunAktif = gununSlotlari.Count > 0;
+
+                    <div class="gun-satiri @(gunAktif ? "aktif" : "")">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2" style="min-width: 120px;">
+                                <span class="rounded-circle d-inline-block"
+                                      style="width: 8px; height: 8px; background-color: @(gunAktif ? "#9333ea" : "#d1d5db");"></span>
+                                <span class="fw-bold small @(gunAktif ? "text-dark" : "text-muted")">@GunAdi(gun)</span>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                @if (!gunAktif)
+                                {
+                                    <span class="badge rounded-pill bg-light text-muted border fw-normal">
+                                        Kapalı / İzinli
+                                    </span>
+                                }
+                                else
+                                {
+                                    @foreach (var slot in gununSlotlari)
+                                    {
+                                        <div class="saat-kapsul">
+                                            <span>
+                                                @slot.BaslangicSaati.ToString(@"hh\:mm") – @slot.BitisSaati.ToString(@"hh\:mm")
+                                            </span>
+                                            <form asp-action="MusaitlikSil" asp-route-id="@slot.Id" method="post" class="m-0">
+                                                <button type="submit" class="slot-sil-btn" title="Bu saat aralığını kaldır">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const inpBas = document.getElementById('inpBaslangic');
+        const inpBit = document.getElementById('inpBitis');
+        const sureBilgi = document.getElementById('aralikSureBilgi');
+        const sablonButonlari = document.querySelectorAll('.sablon-hap');
+
+        const dakikayaCevir = (saatMetni) => {
+            if (!saatMetni || !saatMetni.includes(':')) return null;
+            const [saat, dakika] = saatMetni.split(':').map(Number);
+            return saat * 60 + dakika;
+        };
+
+        const sureyiHesapla = () => {
+            const bas = dakikayaCevir(inpBas?.value);
+            const bit = dakikayaCevir(inpBit?.value);
+
+            if (bas === null || bit === null || bit <= bas) {
+                sureBilgi.textContent = 'Geçersiz aralık';
+                sureBilgi.style.color = '#dc2626';
+                return;
+            }
+
+            const fark = bit - bas;
+            const saat = Math.floor(fark / 60);
+            const dk = fark % 60;
+
+            sureBilgi.style.color = fark < 30 ? '#dc2626' : '#6b21a8';
+            sureBilgi.textContent = saat > 0
+                ? (dk > 0 ? `${saat} saat ${dk} dk` : `${saat} saat`)
+                : `${dk} dakika`;
+        };
+
+        sablonButonlari.forEach(btn => {
+            btn.addEventListener('click', () => {
+                inpBas.value = btn.dataset.bas;
+                inpBit.value = btn.dataset.bit;
+                sureyiHesapla();
+            });
+        });
+
+        inpBas?.addEventListener('input', sureyiHesapla);
+        inpBit?.addEventListener('input', sureyiHesapla);
+        sureyiHesapla();
+    })();
+</script>
