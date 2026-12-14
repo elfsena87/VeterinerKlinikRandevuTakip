@@ -1,0 +1,521 @@
+@model VeterinerKlinikSistemi.ViewModels.RandevuOlusturViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu Planla";
+    var hizliGunler = Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i)).ToList();
+
+    string KisaGun(DateTime d) => d.DayOfWeek switch
+    {
+        DayOfWeek.Monday => "Pzt",
+        DayOfWeek.Tuesday => "Sal",
+        DayOfWeek.Wednesday => "Çar",
+        DayOfWeek.Thursday => "Per",
+        DayOfWeek.Friday => "Cum",
+        DayOfWeek.Saturday => "Cmt",
+        _ => "Paz"
+    };
+}
+
+<style>
+    .adim-rozet {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7e22ce, #db2777);
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .secim-karti {
+        display: block;
+        border: 1.5px solid #eadcf4;
+        background-color: #fcfaff;
+        border-radius: 15px;
+        padding: 12px 14px;
+        cursor: pointer;
+        transition: all .18s ease;
+        user-select: none;
+    }
+
+    .secim-karti:hover {
+        border-color: #c084fc;
+        background-color: #ffffff;
+    }
+
+    .btn-check:checked + .secim-karti {
+        border-color: #9333ea;
+        background: linear-gradient(145deg, #ffffff 0%, #f6eeff 100%);
+        box-shadow: 0 6px 16px rgba(126, 34, 206, 0.12);
+    }
+
+    .gun-seridi {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+    }
+
+    .gun-kutu {
+        border: 1.5px solid #eadcf4;
+        background-color: #fcfaff;
+        border-radius: 13px;
+        padding: 8px 4px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .16s ease;
+    }
+
+    .gun-kutu:hover {
+        border-color: #c084fc;
+    }
+
+    .gun-kutu.aktif {
+        background: linear-gradient(135deg, #7e22ce, #db2777);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(126, 34, 206, 0.22);
+    }
+
+    .gun-kutu.aktif small {
+        color: rgba(255, 255, 255, 0.85) !important;
+    }
+
+    .slot-kapsul {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 14px;
+        border-radius: 12px;
+        border: 1.5px solid #e5d4f3;
+        background-color: #fcfaff;
+        color: #581c87;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .16s ease;
+    }
+
+    .slot-kapsul:hover {
+        border-color: #9333ea;
+        background-color: #ffffff;
+    }
+
+    .btn-check:checked + .slot-kapsul {
+        background: linear-gradient(135deg, #7e22ce, #db2777);
+        border-color: transparent;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(219, 39, 119, 0.25);
+    }
+
+    .randevu-fis {
+        border-radius: 22px;
+        background: linear-gradient(165deg, #ffffff 0%, #faf5ff 55%, #fdf2f8 100%);
+        border: 1.5px dashed #d8b4fe;
+        position: sticky;
+        top: 20px;
+    }
+
+    .fis-satir {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f1e4fa;
+        font-size: 0.86rem;
+    }
+
+    .fis-satir:last-child {
+        border-bottom: none;
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2" style="background-color: #f3e8ff; color: #7e22ce;">
+            <i class="bi bi-calendar2-plus me-1"></i> Akıllı Randevu Planlayıcı
+        </span>
+        <h1 class="h4 fw-bold mb-0">Klinik Randevusu Oluştur</h1>
+    </div>
+
+    <a asp-action="Index" class="btn btn-sm bg-white border rounded-3 px-3 py-2 fw-semibold"
+       style="color: #7e22ce; border-color: #e2c6f7 !important;">
+        <i class="bi bi-arrow-left me-1"></i> Randevularıma Dön
+    </a>
+</div>
+
+@if (!Model.HayvanKayitliMi)
+{
+    <div class="vet-card p-5 text-center" style="border-radius: 22px;">
+        <div class="mb-3" style="font-size: 2.2rem; color: #9333ea;">
+            <i class="bi bi-heart-pulse"></i>
+        </div>
+        <h2 class="h5 fw-bold mb-2">Önce Evcil Hayvanınızı Tanımlayın</h2>
+        <p class="text-muted small mb-4">
+            Randevu oluşturabilmeniz için hesabınıza kayıtlı en az bir evcil hayvan profili bulunmalıdır.
+        </p>
+        <a asp-controller="Hayvan" asp-action="Ekle" class="vet-btn-gradient px-4 py-2">
+            <i class="bi bi-plus-circle me-1"></i> Evcil Hayvan Ekle
+        </a>
+    </div>
+}
+else if (!Model.HizmetMevcutMu)
+{
+    <div class="vet-card p-5 text-center" style="border-radius: 22px;">
+        <h2 class="h5 fw-bold mb-2">Henüz Aktif Klinik Hizmeti Tanımlanmamış</h2>
+        <p class="text-muted small mb-0">Klinik yönetimi hizmet tarifelerini eklediğinde buradan randevu alabilirsiniz.</p>
+    </div>
+}
+else
+{
+    <form asp-action="Olustur" method="post" id="randevuFormu">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-4"></div>
+
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-8 d-flex flex-column gap-4">
+
+                <div class="vet-card p-4" style="border-radius: 22px;">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="adim-rozet">1</span>
+                        <h2 class="h6 fw-bold mb-0">Hangi Dostumuz İçin Randevu Alıyorsunuz?</h2>
+                    </div>
+
+                    <div class="row g-2">
+                        @foreach (var h in Model.Hayvanlar)
+                        {
+                            var id = $"hayvan_{h.Id}";
+                            <div class="col-sm-6">
+                                <input type="radio" name="HayvanId" id="@id" value="@h.Id"
+                                       class="btn-check hayvan-secim"
+                                       data-ad="@h.Ad (@h.Tur)"
+                                       checked="@(h.Id == Model.HayvanId)" />
+                                <label for="@id" class="secim-karti">
+                                    <div class="fw-bold small text-dark">@h.Ad</div>
+                                    <div class="text-muted" style="font-size: 0.77rem;">@h.Tur • @h.Irk</div>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="HayvanId" class="text-danger small"></span>
+                </div>
+
+                <div class="vet-card p-4" style="border-radius: 22px;">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="adim-rozet">2</span>
+                        <h2 class="h6 fw-bold mb-0">Klinik Hizmeti Seçin</h2>
+                    </div>
+
+                    <div class="row g-2">
+                        @foreach (var hz in Model.Hizmetler)
+                        {
+                            var id = $"hizmet_{hz.Id}";
+                            <div class="col-md-6">
+                                <input type="radio" name="HizmetId" id="@id" value="@hz.Id"
+                                       class="btn-check hizmet-secim"
+                                       data-ad="@hz.HizmetAdi"
+                                       data-sure="@hz.SureDakika dk"
+                                       data-ucret="@hz.Ucret.ToString("N2") ₺"
+                                       checked="@(hz.Id == Model.HizmetId)" />
+                                <label for="@id" class="secim-karti h-100">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <span class="fw-bold small text-dark">@hz.HizmetAdi</span>
+                                        <span class="badge rounded-pill" style="background-color: #f3e8ff; color: #7e22ce;">
+                                            @hz.Ucret.ToString("N2") ₺
+                                        </span>
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.76rem;">
+                                        <i class="bi bi-clock me-1" style="color: #db2777;"></i>@hz.SureDakika dakika
+                                        @if (!string.IsNullOrWhiteSpace(hz.Aciklama))
+                                        {
+                                            <span> • @hz.Aciklama</span>
+                                        }
+                                    </div>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                </div>
+
+                <div class="vet-card p-4" style="border-radius: 22px;">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="adim-rozet">3</span>
+                        <h2 class="h6 fw-bold mb-0">Veteriner Hekim ve Tarih Belirleyin</h2>
+                    </div>
+
+                    <label class="form-label small fw-semibold">Bu Hizmeti Veren Aktif Hekimler</label>
+                    <div class="row g-2 mb-4" id="hekimListesiAlani">
+                        @if (!Model.UygunVeterinerler.Any())
+                        {
+                            <div class="col-12">
+                                <div class="alert alert-warning border-0 rounded-4 small mb-0">
+                                    Seçilen hizmet için atanmış aktif veteriner hekim bulunamadı.
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var v in Model.UygunVeterinerler)
+                            {
+                                var id = $"vet_{v.Id}";
+                                <div class="col-sm-6">
+                                    <input type="radio" name="VeterinerId" id="@id" value="@v.Id"
+                                           class="btn-check hekim-secim"
+                                           data-ad="@v.AdSoyad"
+                                           checked="@(v.Id == Model.VeterinerId)" />
+                                    <label for="@id" class="secim-karti">
+                                        <div class="fw-bold small text-dark">@v.AdSoyad</div>
+                                        <div class="text-muted" style="font-size: 0.76rem;">@v.UzmanlikAlani</div>
+                                    </label>
+                                </div>
+                            }
+                        }
+                    </div>
+                    <span asp-validation-for="VeterinerId" class="text-danger small d-block mb-2"></span>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label asp-for="Tarih" class="form-label small fw-semibold mb-0">Randevu Tarihi</label>
+                        <input asp-for="Tarih" id="inpTarih" type="date"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               max="@DateTime.Today.AddDays(60).ToString("yyyy-MM-dd")"
+                               class="form-control form-control-sm w-auto rounded-3"
+                               style="border-color: #e5d4f3; background-color: #fcfaff;" />
+                    </div>
+
+                    <div class="gun-seridi" id="hizliGunSeridi">
+                        @foreach (var g in hizliGunler)
+                        {
+                            var iso = g.ToString("yyyy-MM-dd");
+                            bool aktif = g.Date == Model.Tarih.Date;
+                            <div class="gun-kutu @(aktif ? "aktif" : "")" data-tarih="@iso">
+                                <small class="d-block text-muted" style="font-size: 0.7rem;">@KisaGun(g)</small>
+                                <strong class="small">@g.ToString("dd MMM")</strong>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="Tarih" class="text-danger small"></span>
+                </div>
+
+                <div class="vet-card p-4" style="border-radius: 22px;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="adim-rozet">4</span>
+                            <h2 class="h6 fw-bold mb-0">Müsait Randevu Saati & Ön Bilgi</h2>
+                        </div>
+                        <span class="small text-muted" id="slotDurumBilgi">@Model.BosSlotlar.Count uygun saat</span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mb-4" id="slotListesiAlani">
+                        @if (!Model.BosSlotlar.Any())
+                        {
+                            <div class="w-100 p-3 rounded-4 text-center small text-muted"
+                                 style="background-color: #fcfaff; border: 1px dashed #e5d4f3;">
+                                Seçilen hekim ve tarihte uygun randevu saati bulunmuyor. Farklı bir gün veya hekim deneyebilirsiniz.
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var slot in Model.BosSlotlar)
+                            {
+                                var id = $"slot_{slot.Deger.Replace(":", "")}";
+                                <div>
+                                    <input type="radio" name="SecilenSaat" id="@id" value="@slot.Deger"
+                                           class="btn-check slot-secim"
+                                           data-etiket="@slot.Etiket"
+                                           checked="@(slot.Deger == Model.SecilenSaat)" />
+                                    <label for="@id" class="slot-kapsul">
+                                        <i class="bi bi-clock me-1"></i> @slot.Etiket
+                                    </label>
+                                </div>
+                            }
+                        }
+                    </div>
+                    <span asp-validation-for="SecilenSaat" class="text-danger small d-block mb-3"></span>
+
+                    <div>
+                        <label asp-for="Sikayet" class="form-label small fw-semibold"></label>
+                        <textarea asp-for="Sikayet" rows="2" maxlength="350" class="form-control"
+                                  style="border-radius: 12px; border-color: #e5d4f3; background-color: #fcfaff;"
+                                  placeholder="İsteğe bağlı: Belirtiler, aşı geçmişi veya hekime iletmek istediğiniz kısa not..."></textarea>
+                        <span asp-validation-for="Sikayet" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="randevu-fis p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="small fw-bold text-uppercase" style="color: #7e22ce; letter-spacing: .04em;">
+                            <i class="bi bi-receipt-cutoff me-1"></i> Randevu Özeti
+                        </span>
+                        <span class="badge rounded-pill bg-white text-dark border px-2 py-1"
+                              style="border-color: #eadcf4 !important;">Canlı</span>
+                    </div>
+
+                    <div class="bg-white rounded-4 p-3 shadow-sm mb-4" style="border: 1px solid #eadcf4;">
+                        <div class="fis-satir">
+                            <span class="text-muted">Hasta</span>
+                            <strong id="ozetHayvan">@(Model.Hayvanlar.FirstOrDefault(h => h.Id == Model.HayvanId)?.Ad ?? "-")</strong>
+                        </div>
+                        <div class="fis-satir">
+                            <span class="text-muted">Hizmet</span>
+                            <strong id="ozetHizmet">@(Model.SeciliHizmet?.HizmetAdi ?? "-")</strong>
+                        </div>
+                        <div class="fis-satir">
+                            <span class="text-muted">Hekim</span>
+                            <strong id="ozetHekim">@(Model.UygunVeterinerler.FirstOrDefault(v => v.Id == Model.VeterinerId)?.AdSoyad ?? "-")</strong>
+                        </div>
+                        <div class="fis-satir">
+                            <span class="text-muted">Tarih</span>
+                            <strong id="ozetTarih">@Model.Tarih.ToString("dd.MM.yyyy")</strong>
+                        </div>
+                        <div class="fis-satir">
+                            <span class="text-muted">Saat Dilimi</span>
+                            <strong id="ozetSaat" style="color: #db2777;">@(Model.SecilenSaat ?? "Seçilmedi")</strong>
+                        </div>
+                        <div class="fis-satir">
+                            <span class="text-muted">Süre / Tutar</span>
+                            <strong id="ozetTutar" style="color: #7e22ce;">
+                                @(Model.SeciliHizmet is not null ? $"{Model.SeciliHizmet.SureDakika} dk • {Model.SeciliHizmet.Ucret:N2} ₺" : "-")
+                            </strong>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="vet-btn-gradient w-100 justify-content-center py-2">
+                        <i class="bi bi-check2-circle me-1"></i> Randevuyu Onayla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+
+<script>
+    (() => {
+        const inpTarih = document.getElementById('inpTarih');
+        const gunKutulari = document.querySelectorAll('.gun-kutu');
+        const hekimAlani = document.getElementById('hekimListesiAlani');
+        const slotAlani = document.getElementById('slotListesiAlani');
+        const slotDurum = document.getElementById('slotDurumBilgi');
+
+        const ozetHayvan = document.getElementById('ozetHayvan');
+        const ozetHizmet = document.getElementById('ozetHizmet');
+        const ozetHekim = document.getElementById('ozetHekim');
+        const ozetTarih = document.getElementById('ozetTarih');
+        const ozetSaat = document.getElementById('ozetSaat');
+        const ozetTutar = document.getElementById('ozetTutar');
+
+        const slotOlaylariniBagla = () => {
+            document.querySelectorAll('.slot-secim').forEach(r => {
+                r.addEventListener('change', () => {
+                    if (r.checked && ozetSaat) ozetSaat.textContent = r.dataset.etiket;
+                });
+            });
+        };
+
+        const hekimOlaylariniBagla = () => {
+            document.querySelectorAll('.hekim-secim').forEach(r => {
+                r.addEventListener('change', () => {
+                    if (r.checked) {
+                        if (ozetHekim) ozetHekim.textContent = r.dataset.ad;
+                        verileriYenile(false);
+                    }
+                });
+            });
+        };
+
+        const verileriYenile = async (hekimleriGuncelle) => {
+            const seciliHizmet = document.querySelector('.hizmet-secim:checked');
+            const seciliHekim = document.querySelector('.hekim-secim:checked');
+            if (!seciliHizmet || !inpTarih?.value) return;
+
+            const hizmetId = seciliHizmet.value;
+            const vetId = hekimleriGuncelle ? '' : (seciliHekim?.value || '');
+            const tarih = inpTarih.value;
+
+            if (slotDurum) slotDurum.textContent = 'Kontrol ediliyor...';
+
+            const yanit = await fetch(`/Randevu/HekimVeSlotGetir?hizmetId=${hizmetId}&veterinerId=${vetId}&tarih=${tarih}`);
+            if (!yanit.ok) return;
+            const veri = await yanit.json();
+
+            if (hekimleriGuncelle && hekimAlani) {
+                if (!veri.veterinerler.length) {
+                    hekimAlani.innerHTML = `<div class="col-12"><div class="alert alert-warning border-0 rounded-4 small mb-0">Bu hizmet için aktif veteriner hekim bulunamadı.</div></div>`;
+                    if (ozetHekim) ozetHekim.textContent = '-';
+                } else {
+                    hekimAlani.innerHTML = veri.veterinerler.map(v => {
+                        const secili = v.id === veri.seciliVeterinerId;
+                        if (secili && ozetHekim) ozetHekim.textContent = v.adSoyad;
+                        return `
+                            <div class="col-sm-6">
+                                <input type="radio" name="VeterinerId" id="vet_${v.id}" value="${v.id}"
+                                       class="btn-check hekim-secim" data-ad="${v.adSoyad}" ${secili ? 'checked' : ''} />
+                                <label for="vet_${v.id}" class="secim-karti">
+                                    <div class="fw-bold small text-dark">${v.adSoyad}</div>
+                                    <div class="text-muted" style="font-size: 0.76rem;">${v.uzmanlikAlani}</div>
+                                </label>
+                            </div>`;
+                    }).join('');
+                    hekimOlaylariniBagla();
+                }
+            }
+
+            if (ozetSaat) ozetSaat.textContent = 'Seçilmedi';
+            if (slotDurum) slotDurum.textContent = `${veri.slotlar.length} uygun saat`;
+
+            if (slotAlani) {
+                if (!veri.slotlar.length) {
+                    slotAlani.innerHTML = `<div class="w-100 p-3 rounded-4 text-center small text-muted" style="background-color: #fcfaff; border: 1px dashed #e5d4f3;">Seçilen hekim ve tarihte uygun randevu saati bulunmuyor.</div>`;
+                } else {
+                    slotAlani.innerHTML = veri.slotlar.map(s => {
+                        const temizId = 'slot_' + s.deger.replace(':', '');
+                        return `
+                            <div>
+                                <input type="radio" name="SecilenSaat" id="${temizId}" value="${s.deger}"
+                                       class="btn-check slot-secim" data-etiket="${s.etiket}" />
+                                <label for="${temizId}" class="slot-kapsul">
+                                    <i class="bi bi-clock me-1"></i> ${s.etiket}
+                                </label>
+                            </div>`;
+                    }).join('');
+                    slotOlaylariniBagla();
+                }
+            }
+        };
+
+        document.querySelectorAll('.hayvan-secim').forEach(r => {
+            r.addEventListener('change', () => {
+                if (r.checked && ozetHayvan) ozetHayvan.textContent = r.dataset.ad;
+            });
+        });
+
+        document.querySelectorAll('.hizmet-secim').forEach(r => {
+            r.addEventListener('change', () => {
+                if (!r.checked) return;
+                if (ozetHizmet) ozetHizmet.textContent = r.dataset.ad;
+                if (ozetTutar) ozetTutar.textContent = `${r.dataset.sure} • ${r.dataset.ucret}`;
+                verileriYenile(true);
+            });
+        });
+
+        const tarihDegistir = (yeniTarih) => {
+            if (!inpTarih) return;
+            inpTarih.value = yeniTarih;
+            gunKutulari.forEach(k => k.classList.toggle('aktif', k.dataset.tarih === yeniTarih));
+            const parca = yeniTarih.split('-');
+            if (ozetTarih && parca.length === 3) ozetTarih.textContent = `${parca[2]}.${parca[1]}.${parca[0]}`;
+            verileriYenile(false);
+        };
+
+        gunKutulari.forEach(k => {
+            k.addEventListener('click', () => tarihDegistir(k.dataset.tarih));
+        });
+
+        inpTarih?.addEventListener('change', () => tarihDegistir(inpTarih.value));
+
+        hekimOlaylariniBagla();
+        slotOlaylariniBagla();
+    })();
+</script>

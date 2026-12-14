@@ -1,0 +1,243 @@
+@model VeterinerKlinikSistemi.ViewModels.RandevuListeViewModel
+@using VeterinerKlinikSistemi.Entities
+@{
+    ViewData["Title"] = Model.YoneticiYetkiliMi ? "Klinik Randevu Takvimi" : "Randevularım";
+
+    var filtreSecenekleri = new (string Kod, string Baslik)[]
+    {
+        ("tumu", "Tümü"),
+        ("bekliyor", "Onay Bekleyen"),
+        ("onaylandi", "Onaylanan"),
+        ("tamamlandi", "Tamamlanan"),
+        ("iptal", "İptal / Reddedilen")
+    };
+
+    (string ArkaPlan, string Yazi, string Ikon) DurumStili(RandevuDurumu durum) => durum switch
+    {
+        RandevuDurumu.Bekliyor => ("#fef3c7", "#b45309", "bi-hourglass-split"),
+        RandevuDurumu.Onaylandi => ("#f3e8ff", "#7e22ce", "bi-check-circle-fill"),
+        RandevuDurumu.Tamamlandi => ("#dcfce7", "#15803d", "bi-patch-check-fill"),
+        _ => ("#fee2e2", "#b91c1c", "bi-x-circle-fill")
+    };
+}
+
+<style>
+    .filtre-hap {
+        border: 1px solid #e5d4f3;
+        background-color: #ffffff;
+        color: #6b21a8;
+        border-radius: 999px;
+        padding: 6px 15px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all .16s ease;
+    }
+
+    .filtre-hap:hover {
+        background-color: #f5ecff;
+        color: #581c87;
+    }
+
+    .filtre-hap.aktif {
+        background: linear-gradient(135deg, #7e22ce, #db2777);
+        border-color: transparent;
+        color: #ffffff;
+    }
+
+    .randevu-satir-kart {
+        border-radius: 20px;
+        background-color: #ffffff;
+        border: 1px solid #eadcf4;
+        padding: 18px 20px;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .randevu-satir-kart:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(126, 34, 206, 0.07);
+    }
+
+    .zaman-rozet {
+        min-width: 132px;
+        border-radius: 15px;
+        background: linear-gradient(155deg, #f8f2ff 0%, #fdf2f8 100%);
+        border: 1px solid #eadcf4;
+        padding: 10px 12px;
+        text-align: center;
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2" style="background-color: #f3e8ff; color: #7e22ce;">
+            <i class="bi bi-calendar2-week me-1"></i>
+            @(Model.AdminMi ? "Tüm Poliklinik Akışı" : Model.VeterinerMi ? "Hekim Randevu Ajandası" : "Kişisel Randevu Takvimi")
+        </span>
+        <h1 class="h4 fw-bold mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted small mb-0">
+            Listelenen <strong>@Model.ToplamSayi</strong> kayıt •
+            <strong>@Model.BekleyenSayi</strong> onay bekliyor •
+            <strong>@Model.OnayliSayi</strong> aktif randevu
+        </p>
+    </div>
+
+    @if (!Model.YoneticiYetkiliMi)
+    {
+        <a asp-action="Olustur" class="vet-btn-gradient px-4 py-2">
+            <i class="bi bi-plus-circle me-1"></i> Yeni Randevu Al
+        </a>
+    }
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success border-0 rounded-4 py-2 px-3 small mb-4">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Mesaj"]
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Hata"]
+    </div>
+}
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var f in filtreSecenekleri)
+    {
+        bool aktif = string.Equals(Model.SeciliFiltre, f.Kod, StringComparison.OrdinalIgnoreCase);
+        <a asp-action="Index" asp-route-filtre="@f.Kod" class="filtre-hap @(aktif ? "aktif" : "")">
+            @f.Baslik
+        </a>
+    }
+</div>
+
+@if (!Model.Randevular.Any())
+{
+    <div class="vet-card p-5 text-center" style="border-radius: 22px;">
+        <div class="mb-2" style="font-size: 2rem; color: #c084fc;">
+            <i class="bi bi-calendar-x"></i>
+        </div>
+        <h2 class="h6 fw-bold mb-1">Bu Filtrede Randevu Kaydı Bulunamadı</h2>
+        <p class="text-muted small mb-3">Farklı bir durum filtresi seçebilir veya yeni bir randevu planlayabilirsiniz.</p>
+        @if (!Model.YoneticiYetkiliMi)
+        {
+            <a asp-action="Olustur" class="vet-btn-gradient px-4 py-2">Hemen Randevu Oluştur</a>
+        }
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var r in Model.Randevular)
+        {
+            var stil = DurumStili(r.Durum);
+
+            <div class="randevu-satir-kart">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <div class="zaman-rozet">
+                            <div class="small fw-bold" style="color: #7e22ce;">@r.TarihMetni</div>
+                            <div class="fw-bold text-dark" style="font-size: 0.92rem;">@r.SaatAraligi</div>
+                            <small class="text-muted" style="font-size: 0.72rem;">@r.SureDakika dk</small>
+                        </div>
+
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <h2 class="h6 fw-bold mb-0">@r.HayvanAd</h2>
+                                @if (!string.IsNullOrWhiteSpace(r.HayvanTur))
+                                {
+                                    <span class="badge rounded-pill bg-light text-muted border fw-normal">@r.HayvanTur</span>
+                                }
+                                <span class="badge rounded-pill px-2 py-1"
+                                      style="background-color: @stil.ArkaPlan; color: @stil.Yazi;">
+                                    <i class="bi @stil.Ikon me-1"></i>@r.DurumEtiketi
+                                </span>
+                            </div>
+
+                            <div class="small text-muted mb-1">
+                                <strong class="text-dark">@r.HizmetAdi</strong> •
+                                Hekim: <strong class="text-dark">@r.VeterinerAdSoyad</strong>
+                                @if (Model.YoneticiYetkiliMi)
+                                {
+                                    <span> • Sahip: <strong class="text-dark">@r.SahipAdSoyad</strong></span>
+                                }
+                                • <span style="color: #7e22ce; font-weight: 600;">@r.ToplamUcret.ToString("N2") ₺</span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(r.Sikayet))
+                            {
+                                <div class="small text-muted">
+                                    <i class="bi bi-chat-left-text me-1" style="color: #db2777;"></i>
+                                    <em>"@r.Sikayet"</em>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(r.MuayeneNotu))
+                            {
+                                <div class="mt-2 px-3 py-2 rounded-3 small"
+                                     style="background-color: #f8f2ff; color: #581c87;">
+                                    <i class="bi bi-clipboard2-pulse me-1"></i>
+                                    <strong>Klinik Notu:</strong> @r.MuayeneNotu
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                        @if (!Model.YoneticiYetkiliMi && r.UyeIptalEdebilirMi)
+                        {
+                            <form asp-action="DurumDegistir" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Reddedildi" />
+                                <input type="hidden" name="filtre" value="@Model.SeciliFiltre" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-3">
+                                    <i class="bi bi-x-circle me-1"></i> İptal Et
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.YoneticiYetkiliMi && r.Durum == RandevuDurumu.Bekliyor)
+                        {
+                            <form asp-action="DurumDegistir" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Onaylandi" />
+                                <input type="hidden" name="filtre" value="@Model.SeciliFiltre" />
+                                <button type="submit" class="btn btn-sm rounded-3 px-3 fw-semibold text-white"
+                                        style="background-color: #7e22ce;">
+                                    <i class="bi bi-check2 me-1"></i> Onayla
+                                </button>
+                            </form>
+
+                            <form asp-action="DurumDegistir" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Reddedildi" />
+                                <input type="hidden" name="filtre" value="@Model.SeciliFiltre" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-3">
+                                    Reddet
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.YoneticiYetkiliMi && r.Durum == RandevuDurumu.Onaylandi)
+                        {
+                            <form asp-action="DurumDegistir" method="post" class="d-flex flex-wrap gap-2 m-0">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Tamamlandi" />
+                                <input type="hidden" name="filtre" value="@Model.SeciliFiltre" />
+                                <input type="text" name="muayeneNotu" maxlength="1000"
+                                       class="form-control form-control-sm rounded-3"
+                                       style="width: 220px; border-color: #e5d4f3;"
+                                       placeholder="Kısa muayene / reçete notu..." />
+                                <button type="submit" class="btn btn-sm btn-success rounded-3 px-3 fw-semibold">
+                                    <i class="bi bi-patch-check me-1"></i> Tamamla
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

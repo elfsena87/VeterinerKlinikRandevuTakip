@@ -38,6 +38,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
 builder.Services.AddScoped<IKlinikYonetimServisi, KlinikYonetimServisi>();
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

@@ -19,10 +19,11 @@
             </a>
         </li>
         <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-calendar2-check"></i> Randevu & Takvim
-            </a>
-        </li>
+    <a asp-controller="Randevu" asp-action="Index"
+       class="vet-nav-link @(aktifController == "Randevu" ? "active" : "")">
+        <i class="bi bi-calendar2-check"></i> Randevu & Takvim
+    </a>
+</li>
         <li>
             <a asp-controller="Hayvan" asp-action="Index"
                class="vet-nav-link @(aktifController == "Hayvan" ? "active" : "")">
