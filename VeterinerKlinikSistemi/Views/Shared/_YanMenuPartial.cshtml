@@ -1,6 +1,29 @@
 @{
-    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    bool adminMi = User.IsInRole("Admin");
+    bool veterinerMi = User.IsInRole("Veteriner");
+    bool personelMi = adminMi || veterinerMi;
+
+    var ogeler = new List<(string Controller, string Action, string? Filtre, string Ikon, string Baslik, string? Rozet)>
+    {
+        ("Home", "Index", null, "bi-house-heart", "Genel Bakış", null),
+        ("Randevu", "Index", null, "bi-calendar2-check", "Randevu & Takvim", null),
+        ("Hayvan", "Index", null, "bi-heart-pulse", personelMi ? "Hasta Kartları" : "Evcil Hayvanlarım", null),
+        ("Asi", "Index", null, "bi-shield-plus", "Aşı Takvimi & Kayıtlar", null),
+        ("Randevu", "Index", "tamamlandi", "bi-capsule", "Tedavi & Muayene Notları", null),
+        ("", "", null, "bi-stars", "Egzotik & Özel Bakım", "Özel İklimlendirme")
+    };
+
+    if (adminMi)
+        ogeler.Add(("Yonetim", "Index", null, "bi-hospital", "Klinik & Hekim Yönetimi", null));
+
+    ogeler.Add(("", "", null, "bi-sliders", "Klinik Güvenlik & Ayarlar", null));
+
+    string kullaniciAdi = User.Identity?.Name ?? "Ziyaretçi";
+    string basHarf = kullaniciAdi.Length > 0 ? kullaniciAdi[..1].ToUpperInvariant() : "Ş";
+    string rolEtiketi = adminMi ? "Klinik Yöneticisi" : (veterinerMi ? "Veteriner Hekim" : "Hasta Sahibi");
 }
+
 <aside class="vet-sidebar">
     <div class="vet-brand-box">
         <div class="vet-brand-logo">
@@ -13,65 +36,43 @@
     </div>
 
     <ul class="vet-nav-list">
-        <li>
-            <a class="vet-nav-link @(aktifController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">
-                <i class="bi bi-house-heart"></i> Genel Bakış
-            </a>
-        </li>
-        <li>
-    <a asp-controller="Randevu" asp-action="Index"
-       class="vet-nav-link @(aktifController == "Randevu" ? "active" : "")">
-        <i class="bi bi-calendar2-check"></i> Randevu & Takvim
-    </a>
-</li>
-        <li>
-            <a asp-controller="Hayvan" asp-action="Index"
-               class="vet-nav-link @(aktifController == "Hayvan" ? "active" : "")">
-                <i class="bi bi-heart-pulse"></i>
-                <span>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Hasta Kartları" : "Evcil Hayvanlarım")</span>
-            </a>
-        </li>
-        <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-stars"></i> Egzotik & Özel Bakım
-            </a>
-            <span class="vet-nav-subbadge">Özel İklimlendirme</span>
-        </li>
-        <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-capsule"></i> Tedavi & Muayene Notları
-            </a>
-        </li>
-        <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-shield-plus"></i> Aşı Takvimi & Kayıtlar
-            </a>
-        </li>
-        @if (User.IsInRole("Admin"))
+        @foreach (var oge in ogeler)
         {
+            bool aktif = oge.Controller.Length > 0
+                && string.Equals(aktifController, oge.Controller, StringComparison.OrdinalIgnoreCase)
+                && oge.Filtre is null;
+            string linkCss = aktif ? "vet-nav-link active" : "vet-nav-link";
+
             <li>
-                <a asp-controller="Yonetim" asp-action="Index"
-                   class="vet-nav-link @(aktifController == "Yonetim" ? "active" : "")">
-                    <i class="bi bi-hospital"></i>
-                    <span>Klinik & Hekim Yönetimi</span>
-                </a>
+                @if (oge.Controller.Length == 0)
+                {
+                    <a class="vet-nav-link" href="#">
+                        <i class="bi @oge.Ikon"></i> @oge.Baslik
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="@oge.Controller" asp-action="@oge.Action" asp-route-filtre="@oge.Filtre" class="@linkCss">
+                        <i class="bi @oge.Ikon"></i> @oge.Baslik
+                    </a>
+                }
+
+                @if (oge.Rozet is not null)
+                {
+                    <span class="vet-nav-subbadge">@oge.Rozet</span>
+                }
             </li>
         }
-        <li>
-            <a class="vet-nav-link" href="#">
-                <i class="bi bi-sliders"></i> Klinik Güvenlik & Ayarlar
-            </a>
-        </li>
     </ul>
 
     <div class="vet-sidebar-footer">
         <div class="vet-user-avatar">
-            S
+            @basHarf
             <span class="vet-online-dot"></span>
         </div>
-        <div class="lh-sm">
-            <div class="fw-semibold">Dr. Selen Yılmaz</div>
-            <small class="text-muted" style="font-size: 0.73rem;">Veteriner Hekim • Güvenli Oturum</small>
+        <div class="lh-sm text-truncate">
+            <div class="fw-semibold text-truncate" style="max-width: 155px;">@kullaniciAdi</div>
+            <small class="text-muted" style="font-size: 0.73rem;">@rolEtiketi • Aktif Oturum</small>
         </div>
     </div>
 </aside>

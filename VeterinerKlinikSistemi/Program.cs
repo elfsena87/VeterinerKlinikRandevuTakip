@@ -5,6 +5,7 @@ using VeterinerKlinikSistemi.Entities;
 using VeterinerKlinikSistemi.Services;
 using VeterinerKlinikSistemi.Settings;
 
+
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +29,8 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<VetKlinikDbContext>()
 .AddDefaultTokenProviders();
+
+builder.Services.AddSingleton<ILookupNormalizer, TurkceLookupNormalizer>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

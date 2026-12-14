@@ -1,0 +1,269 @@
+@model VeterinerKlinikSistemi.ViewModels.AsiDefteriViewModel
+@{
+    ViewData["Title"] = Model.KlinikYetkiliMi ? "Klinik Aşı Defteri" : "Aşı Karnesi";
+
+    var sekmeler = new (string Kod, string Ad)[]
+    {
+        ("tumu", "Tümü"),
+        ("gecikmis", "Gecikenler"),
+        ("yaklasan", "14 Gün İçinde"),
+        ("planli", "Planlı"),
+        ("tamamlandi", "Tek Dozluk")
+    };
+
+    string tumDostCss = Model.SeciliHayvanId is null ? "pasaport-sekme secili" : "pasaport-sekme";
+}
+
+<style>
+    .pasaport-serit {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .pasaport-sekme {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 14px;
+        border: 1px solid #e5d4f3;
+        background: #ffffff;
+        color: #4c1d95;
+        font-size: 0.83rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all .15s ease;
+    }
+
+    .pasaport-sekme:hover {
+        border-color: #a855f7;
+        background: #faf5ff;
+    }
+
+    .pasaport-sekme.secili {
+        background: #4c1d95;
+        border-color: #4c1d95;
+        color: #ffffff;
+    }
+
+    .pasaport-sayac {
+        font-size: 0.72rem;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: rgba(126, 34, 206, 0.12);
+    }
+
+    .pasaport-sekme.secili .pasaport-sayac {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+    }
+
+    .filtre-cubugu {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        background: #f5ecff;
+    }
+
+    .filtre-oge {
+        padding: 6px 14px;
+        border-radius: 10px;
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: #6b21a8;
+        text-decoration: none;
+    }
+
+    .filtre-oge.secili {
+        background: #ffffff;
+        color: #4c1d95;
+        box-shadow: 0 2px 6px rgba(76, 29, 149, 0.1);
+    }
+
+    .defter-cizelge {
+        position: relative;
+        padding-left: 26px;
+    }
+
+    .defter-cizelge::before {
+        content: "";
+        position: absolute;
+        left: 7px;
+        top: 8px;
+        bottom: 8px;
+        width: 2px;
+        background: linear-gradient(180deg, #c084fc, #f472b6);
+    }
+
+    .defter-satir {
+        position: relative;
+        background: #ffffff;
+        border: 1px solid #eadcf4;
+        border-radius: 16px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
+    }
+
+    .defter-nokta {
+        position: absolute;
+        left: -24px;
+        top: 20px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 0 0 2px #9333ea;
+        background: #9333ea;
+    }
+
+    .defter-nokta.gecikmis {
+        background: #dc2626;
+        box-shadow: 0 0 0 2px #dc2626;
+    }
+
+    .defter-nokta.yaklasan {
+        background: #d97706;
+        box-shadow: 0 0 0 2px #d97706;
+    }
+
+    .defter-nokta.tamamlandi {
+        background: #16a34a;
+        box-shadow: 0 0 0 2px #16a34a;
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted small mb-0">
+            Toplam @Model.Satirlar.Count kayıt listeleniyor
+            @if (Model.GecikenSayisi > 0)
+            {
+                <span class="text-danger fw-semibold"> • @Model.GecikenSayisi geciken doz</span>
+            }
+            @if (Model.YaklasanSayisi > 0)
+            {
+                <span style="color: #b45309; font-weight: 600;"> • @Model.YaklasanSayisi yaklaşan doz</span>
+            }
+        </p>
+    </div>
+
+    <a asp-action="Ekle" asp-route-hayvanId="@Model.SeciliHayvanId" class="vet-btn-gradient px-4 py-2">
+        <i class="bi bi-plus-lg me-1"></i> Yeni Aşı İşle
+    </a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success border-0 rounded-4 py-2 px-3 small mb-3">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-3">@TempData["Hata"]</div>
+}
+
+@if (Model.Dostlar.Count > 0)
+{
+    <div class="pasaport-serit mb-3">
+        <a asp-action="Index" asp-route-filtre="@Model.AktifFiltre" class="@tumDostCss">
+            <span>Tüm Hastalar</span>
+            <span class="pasaport-sayac">@Model.Dostlar.Sum(d => d.AsiSayisi)</span>
+        </a>
+        @foreach (var d in Model.Dostlar)
+        {
+            string css = Model.SeciliHayvanId == d.Id ? "pasaport-sekme secili" : "pasaport-sekme";
+            <a asp-action="Index" asp-route-filtre="@Model.AktifFiltre" asp-route-hayvanId="@d.Id" class="@css">
+                <span>@d.Ad <small class="opacity-75">(@d.Tur)</small></span>
+                <span class="pasaport-sayac">@d.AsiSayisi</span>
+            </a>
+        }
+    </div>
+}
+
+<div class="mb-4">
+    <div class="filtre-cubugu">
+        @foreach (var s in sekmeler)
+        {
+            string css = Model.AktifFiltre == s.Kod ? "filtre-oge secili" : "filtre-oge";
+            <a asp-action="Index" asp-route-filtre="@s.Kod" asp-route-hayvanId="@Model.SeciliHayvanId" class="@css">
+                @s.Ad
+            </a>
+        }
+    </div>
+</div>
+
+@if (Model.Satirlar.Count == 0)
+{
+    <div class="vet-card p-5 text-center" style="border-radius: 20px;">
+        <p class="fw-semibold mb-1">Bu görünümde gösterilecek aşı kaydı yok.</p>
+        <p class="text-muted small mb-3">Farklı bir sekme seçebilir veya yeni bir uygulama kaydedebilirsiniz.</p>
+        <a asp-action="Ekle" asp-route-hayvanId="@Model.SeciliHayvanId" class="vet-btn-gradient px-4 py-2">
+            Aşı Kaydı Oluştur
+        </a>
+    </div>
+}
+else
+{
+    <div class="defter-cizelge">
+        @foreach (var satir in Model.Satirlar)
+        {
+            string rozetCss = satir.Durum.Kod switch
+            {
+                "gecikmis" => "background: #fee2e2; color: #b91c1c;",
+                "yaklasan" => "background: #fef3c7; color: #b45309;",
+                "planli" => "background: #f3e8ff; color: #6b21a8;",
+                _ => "background: #dcfce7; color: #15803d;"
+            };
+
+            string noktaCss = $"defter-nokta {satir.Durum.Kod}";
+            bool silebilir = Model.KlinikYetkiliMi || satir.HekimAd is null;
+
+            <div class="defter-satir">
+                <span class="@noktaCss"></span>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold text-dark">@satir.AsiAdi</span>
+                            <span class="badge rounded-pill px-2 py-1" style="@rozetCss">@satir.Durum.Etiket</span>
+                            <span class="text-muted small">• @satir.HayvanAd (@satir.HayvanTur)</span>
+                        </div>
+
+                        <div class="small text-muted">
+                            Uygulama: <strong class="text-dark">@satir.YapildigiTarih.ToString("dd.MM.yyyy")</strong>
+                            @if (satir.SonrakiDozTarihi.HasValue)
+                            {
+                                <span> • Tekrar Dozu: <strong style="color: #7e22ce;">@satir.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")</strong></span>
+                            }
+                            <span> • @(satir.HekimAd ?? "Bireysel / Dış Klinik")</span>
+                            @if (Model.KlinikYetkiliMi)
+                            {
+                                <span> • Sahip: @satir.SahipAd</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(satir.Aciklama))
+                        {
+                            <div class="small text-muted mt-1">@satir.Aciklama</div>
+                        }
+                    </div>
+
+                    @if (silebilir)
+                    {
+                        <form asp-action="Sil" method="post" class="m-0">
+                            <input type="hidden" name="id" value="@satir.Id" />
+                            <input type="hidden" name="filtre" value="@Model.AktifFiltre" />
+                            <input type="hidden" name="hayvanId" value="@Model.SeciliHayvanId" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1" title="Kaydı Sil">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

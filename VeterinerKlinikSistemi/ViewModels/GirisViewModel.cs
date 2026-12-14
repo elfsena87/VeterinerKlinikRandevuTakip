@@ -1,17 +1,19 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace VeterinerKlinikSistemi.ViewModels
+namespace VeterinerKlinikSistemi.ViewModels;
+
+public sealed class GirisViewModel
 {
-    public class GirisViewModel
-    {
-        [Required(ErrorMessage = "E-posta zorunludur.")]
-        [EmailAddress(ErrorMessage = "Geçerli bir e-posta giriniz.")]
-        public string Email { get; set; }
+    [Required(ErrorMessage = "E-posta adresi zorunludur.")]
+    [RegularExpression(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]
+    [Display(Name = "E-posta")]
+    public string Email { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Şifre zorunludur.")]
-        [DataType(DataType.Password)]
-        public string Password { get; set; }
+    [Required(ErrorMessage = "Şifre zorunludur.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Şifre")]
+    public string Password { get; set; } = string.Empty;
 
-        public bool RememberMe { get; set; }
-    }
+    [Display(Name = "Beni Hatırla")]
+    public bool RememberMe { get; set; }
 }

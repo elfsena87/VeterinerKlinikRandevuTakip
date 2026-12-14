@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Entities;
 using VeterinerKlinikSistemi.ViewModels;
 
@@ -29,11 +31,27 @@ namespace VeterinerKlinikSistemi.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            var sonuc = await _signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, false);
-            if (sonuc.Succeeded)
-                return RedirectToAction("Index", "Home");
+            string temizEmail = model.Email.Trim();
+            string normTr = temizEmail.ToUpper(CultureInfo.GetCultureInfo("tr-TR"));
+            string normInv = temizEmail.ToUpperInvariant();
 
-            ModelState.AddModelError("", "E-posta veya şifre hatalı.");
+            var kullanici = await _userManager.FindByEmailAsync(temizEmail)
+                ?? await _userManager.Users.FirstOrDefaultAsync(u =>
+                    u.NormalizedEmail == normTr || u.NormalizedEmail == normInv);
+
+            if (kullanici?.UserName is not null)
+            {
+                var sonuc = await _signInManager.PasswordSignInAsync(
+                    kullanici.UserName,
+                    model.Password,
+                    model.RememberMe,
+                    lockoutOnFailure: false);
+
+                if (sonuc.Succeeded)
+                    return RedirectToAction("Index", "Home");
+            }
+
+            ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
             return View(model);
         }
 
@@ -50,24 +68,26 @@ namespace VeterinerKlinikSistemi.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            string temizEmail = model.Email.Trim();
+
             var yeniUye = new Kullanici
             {
-                UserName = model.Email,
-                Email = model.Email,
-                Ad = model.Ad,
-                Soyad = model.Soyad
+                UserName = temizEmail,
+                Email = temizEmail,
+                Ad = model.Ad.Trim(),
+                Soyad = model.Soyad.Trim()
             };
 
             var sonuc = await _userManager.CreateAsync(yeniUye, model.Password);
             if (sonuc.Succeeded)
             {
                 await _userManager.AddToRoleAsync(yeniUye, "Uye");
-                await _signInManager.SignInAsync(yeniUye, false);
+                await _signInManager.SignInAsync(yeniUye, isPersistent: false);
                 return RedirectToAction("Index", "Home");
             }
 
             foreach (var hata in sonuc.Errors)
-                ModelState.AddModelError("", hata.Description);
+                ModelState.AddModelError(string.Empty, hata.Description);
 
             return View(model);
         }

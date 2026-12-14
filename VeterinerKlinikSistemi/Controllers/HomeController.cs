@@ -1,139 +1,171 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.Entities;
 using VeterinerKlinikSistemi.Models;
+using VeterinerKlinikSistemi.Services;
 using VeterinerKlinikSistemi.Settings;
 using VeterinerKlinikSistemi.ViewModels;
 
 namespace VeterinerKlinikSistemi.Controllers;
 
-public class HomeController : Controller
+public sealed class HomeController(
+    VetKlinikDbContext db,
+    UserManager<Kullanici> userManager,
+    IOptions<KlinikAyarlari> klinikAyarlari) : Controller
 {
-    private readonly KlinikAyarlari _klinikAyarlari;
-
-    public HomeController(IOptions<KlinikAyarlari> klinikAyarlari)
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken ct = default)
     {
-        _klinikAyarlari = klinikAyarlari.Value;
-    }
+        OturumBaglami? oturum = User.Identity?.IsAuthenticated == true
+            ? new OturumBaglami(
+                userManager.GetUserId(User) ?? string.Empty,
+                User.IsInRole("Admin"),
+                User.IsInRole("Veteriner"))
+            : null;
 
-    public IActionResult Index()
-    {
+        bool uyeModu = oturum is { AdminMi: false, VeterinerMi: false } o && o.KullaniciId.Length > 0;
+        var hayvanSorgu = oturum is { } aktif ? db.ErisilebilirHayvanlar(aktif) : db.Hayvanlar.AsNoTracking();
+        var asiSorgu = oturum is { } aktifAsi ? db.ErisilebilirAsilar(aktifAsi) : db.Asilar.AsNoTracking();
+        var randevuSorgu = db.ErisilebilirRandevular(oturum);
+
+        DateTime bugun = DateTime.Today;
+        DateTime yarin = bugun.AddDays(1);
+        DateTime ikiHaftaSonra = bugun.AddDays(14);
+        DateTime simdi = DateTime.Now;
+
+        var hayvanOzet = await hayvanSorgu
+            .OrderByDescending(h => h.Id)
+            .Select(h => new
+            {
+                h.Ad,
+                h.Tur,
+                h.Kilo,
+                SiradakiAsi = h.Asilar
+                    .Where(a => a.SonrakiDozTarihi != null)
+                    .OrderBy(a => a.SonrakiDozTarihi)
+                    .Select(a => new { a.AsiAdi, Tarih = a.SonrakiDozTarihi!.Value })
+                    .FirstOrDefault()
+            })
+            .ToListAsync(ct);
+
+        var takipAsilari = await asiSorgu
+            .Where(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi <= ikiHaftaSonra)
+            .Select(a => a.SonrakiDozTarihi!.Value)
+            .ToListAsync(ct);
+
+        var bugunkuRandevular = await randevuSorgu
+            .Where(r => r.Durum != RandevuDurumu.Reddedildi && r.RandevuTarihi >= bugun && r.RandevuTarihi < yarin)
+            .OrderBy(r => r.RandevuTarihi)
+            .Select(r => new
+            {
+                r.RandevuTarihi,
+                r.BitisTarihi,
+                r.Durum,
+                HayvanAd = r.Hayvan != null ? r.Hayvan.Ad : "Hasta",
+                Tur = r.Hayvan != null ? r.Hayvan.Tur : "-",
+                Irk = r.Hayvan != null ? r.Hayvan.Irk : "-",
+                Hizmet = r.Hizmet != null ? r.Hizmet.HizmetAdi : "Muayene",
+                Hekim = r.Veteriner != null ? r.Veteriner.AdSoyad : ""
+            })
+            .ToListAsync(ct);
+
+        var kadro = await db.Veterinerler.AsNoTracking()
+            .Where(v => v.AktifMi)
+            .Select(v => v.UzmanlikAlani)
+            .ToListAsync(ct);
+
+        int geciken = takipAsilari.Count(t => t.Date < bugun);
+        int yaklasan = takipAsilari.Count - geciken;
+        int bitenRandevu = bugunkuRandevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi);
+
+        var turOzet = hayvanOzet
+            .GroupBy(h => h.Tur)
+            .OrderByDescending(g => g.Count())
+            .Take(3)
+            .Select(g => $"{g.Count()} {g.Key}")
+            .ToList();
+
         var model = new AnaSayfaViewModel
         {
-            Klinik = _klinikAyarlari,
+            Klinik = klinikAyarlari.Value,
             OzetKartlar =
             [
                 new OzetKartItem
                 {
-                    UstBaslik = "Evcil Hayvan Kaydı",
-                    AnaDeger = "22 Aktif Hasta",
-                    AltAciklama = "12 Kedi • 10 Köpek • Rutin & Takip",
-                    DolulukYuzdesi = 78,
+                    UstBaslik = uyeModu ? "Dostlarım" : "Kayıtlı Hastalar",
+                    AnaDeger = $"{hayvanOzet.Count} Hasta",
+                    AltAciklama = turOzet.Count > 0 ? string.Join(" • ", turOzet) : "Henüz kayıt yok",
+                    DolulukYuzdesi = Math.Min(100, hayvanOzet.Count * 12),
                     TemaRengi = "mor"
                 },
                 new OzetKartItem
                 {
-                    UstBaslik = "Aşı Takvimi",
-                    AnaDeger = "11 Yaklaşan Doz",
-                    AltAciklama = "Karma • Kuduz • İç-Dış Parazit",
-                    DolulukYuzdesi = 64,
+                    UstBaslik = "Aşı Takibi",
+                    AnaDeger = $"{takipAsilari.Count} Doz",
+                    AltAciklama = takipAsilari.Count == 0
+                        ? "Geciken doz bulunmuyor"
+                        : $"{geciken} gecikmiş • {yaklasan} yaklaşan",
+                    DolulukYuzdesi = Math.Min(100, takipAsilari.Count * 15),
                     TemaRengi = "pembe"
                 },
                 new OzetKartItem
                 {
-                    UstBaslik = "Bugünkü Randevular",
-                    AnaDeger = "16 Randevu",
-                    AltAciklama = "7 Tamamlandı • 9 Bekleyen",
-                    DolulukYuzdesi = 85,
+                    UstBaslik = "Bugünkü Akış",
+                    AnaDeger = $"{bugunkuRandevular.Count} Randevu",
+                    AltAciklama = $"{bitenRandevu} tamamlandı • {bugunkuRandevular.Count - bitenRandevu} sırada",
+                    DolulukYuzdesi = bugunkuRandevular.Count == 0
+                        ? 0
+                        : (int)Math.Round(bitenRandevu * 100.0 / bugunkuRandevular.Count),
                     TemaRengi = "orkide"
                 },
                 new OzetKartItem
                 {
-                    UstBaslik = "Uzman Kadro",
-                    AnaDeger = "4 Veteriner Hekim",
-                    AltAciklama = "Cerrahi • Dahiliye • Egzotik",
-                    DolulukYuzdesi = 92,
+                    UstBaslik = "Aktif Hekimler",
+                    AnaDeger = $"{kadro.Count} Veteriner",
+                    AltAciklama = kadro.Count > 0 ? string.Join(" • ", kadro.Distinct().Take(3)) : "Kadro tanımlanıyor",
+                    DolulukYuzdesi = Math.Min(100, kadro.Count * 25),
                     TemaRengi = "gul"
                 }
             ],
-            BugunkuAkis =
-            [
-                new RandevuAkisItem
+            BugunkuAkis = bugunkuRandevular.Select(r =>
+            {
+                var (durumText, css) = r.Durum switch
                 {
-                    Saat = "09:30",
-                    BasHarf = "P",
-                    HayvanAdi = "Pamuk",
-                    TurVeIrk = "Kedi (British Shorthair)",
-                    IslemAciklamasi = "Rutin Aşı & Genel Muayene",
-                    Durum = "Tamamlandı",
-                    DurumSinifi = "durum-tamamlandi"
-                },
-                new RandevuAkisItem
+                    RandevuDurumu.Tamamlandi => ("Tamamlandı", "durum-tamamlandi"),
+                    RandevuDurumu.Onaylandi when r.RandevuTarihi <= simdi && simdi <= r.BitisTarihi => ("Muayenede", "durum-muayenede"),
+                    RandevuDurumu.Onaylandi => ("Onaylı", "durum-siradaki"),
+                    _ => ("Bekliyor", "durum-bekliyor")
+                };
+
+                string basHarf = string.IsNullOrWhiteSpace(r.HayvanAd) ? "H" : r.HayvanAd[..1].ToUpperInvariant();
+
+                return new RandevuAkisItem
                 {
-                    Saat = "10:15",
-                    BasHarf = "Ç",
-                    HayvanAdi = "Çakıl",
-                    TurVeIrk = "Köpek (Golden Retriever)",
-                    IslemAciklamasi = "Post-Op Kontrol & Pansuman",
-                    Durum = "Muayenede",
-                    DurumSinifi = "durum-muayenede"
-                },
-                new RandevuAkisItem
-                {
-                    Saat = "11:00",
-                    BasHarf = "Z",
-                    HayvanAdi = "Zıpzıp",
-                    TurVeIrk = "Cüce Tavşan (Hollanda Lop)",
-                    IslemAciklamasi = "Dental Tarama & Lifli Beslenme",
-                    Durum = "Sıradaki",
-                    DurumSinifi = "durum-siradaki"
-                },
-                new RandevuAkisItem
-                {
-                    Saat = "11:45",
-                    BasHarf = "M",
-                    HayvanAdi = "Miko",
-                    TurVeIrk = "Egzotik Tür",
-                    IslemAciklamasi = "Genel Sağlık & Kilo Kontrolü",
-                    Durum = "Bekliyor",
-                    DurumSinifi = "durum-bekliyor"
-                },
-                new RandevuAkisItem
-                {
-                    Saat = "12:30",
-                    BasHarf = "L",
-                    HayvanAdi = "Limon",
-                    TurVeIrk = "Sultan Papağanı",
-                    IslemAciklamasi = "Kanat & Solunum Muayenesi",
-                    Durum = "Bekliyor",
-                    DurumSinifi = "durum-bekliyor"
-                }
-            ],
-            TurBakimListesi =
-            [
-                new TurBakimItem
-                {
-                    HayvanVeTur = "Pamuk (Kedi)",
-                    DetayBilgisi = "Kilo: 4.2 kg • Sonraki Karma Aşı: 14 Gün Sonra • Durum Stabil"
-                },
-                new TurBakimItem
-                {
-                    HayvanVeTur = "Zıpzıp (Cüce Tavşan)",
-                    DetayBilgisi = "Diş Durumu: İyi • Kilo: 1.45 kg • Kontrol Tamamlandı"
-                },
-                new TurBakimItem
-                {
-                    HayvanVeTur = "Limon (Papağan)",
-                    DetayBilgisi = "Solunum: Normal • Vitamin Takviyesi: Eklendi"
-                }
-            ],
+                    Saat = r.RandevuTarihi.ToString("HH:mm"),
+                    BasHarf = basHarf,
+                    HayvanAdi = r.HayvanAd,
+                    TurVeIrk = $"{r.Tur} ({r.Irk})",
+                    IslemAciklamasi = oturum?.AdminMi == true && r.Hekim.Length > 0 ? $"{r.Hizmet} • {r.Hekim}" : r.Hizmet,
+                    Durum = durumText,
+                    DurumSinifi = css
+                };
+            }).ToList(),
+            TurBakimListesi = hayvanOzet.Take(4).Select(h => new TurBakimItem
+            {
+                HayvanVeTur = $"{h.Ad} ({h.Tur})",
+                DetayBilgisi = h.SiradakiAsi is null
+                    ? $"{h.Kilo:0.##} kg • Planlı ek doz yok"
+                    : $"{h.Kilo:0.##} kg • Sıradaki: {h.SiradakiAsi.AsiAdi} ({h.SiradakiAsi.Tarih:dd.MM.yyyy})"
+            }).ToList(),
             ProtokolMaddeleri =
             [
-                "Ameliyathane ve muayene üniteleri sterilizasyonu: Onaylı",
-                "Soğuk zincir ilaç ve aşı dolabı sıcaklık kontrolü: Güvenli (3.8°C)",
-                "Randevu saatleri hekim müsaitliği ve hizmet süresine göre çakışma kontrollüdür",
-                "Tamamlanan her randevu sonrası hekim muayene notu sisteme işlenir",
-                "Hayvan sahipleri yalnızca kendi evcil hayvan ve randevu kayıtlarını görüntüler"
+                "Randevu saatleri hekim vardiyası ve işlem süresine göre çakışma kontrollüdür.",
+                "Onaylı aşı kayıtları yalnızca klinik personeli tarafından düzenlenip silinebilir.",
+                "Tamamlanan muayeneler hasta sahibinin geçmiş kayıtlarında arşivlenir."
             ]
         };
 
@@ -141,8 +173,6 @@ public class HomeController : Controller
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-    }
+    public IActionResult Error() =>
+        View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
 }

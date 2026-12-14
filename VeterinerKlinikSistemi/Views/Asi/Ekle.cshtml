@@ -1,0 +1,228 @@
+@model VeterinerKlinikSistemi.ViewModels.AsiIslemeFormu
+@{
+    ViewData["Title"] = "Karneye Aşı İşle";
+
+    string bugunIso = DateTime.Today.ToString("yyyy-MM-dd");
+    string yapildigiIso = Model.YapildigiTarih.ToString("yyyy-MM-dd");
+    string sonrakiIso = Model.SonrakiDozTarihi?.ToString("yyyy-MM-dd") ?? string.Empty;
+    string hastaKolonCss = Model.AdminMi ? "col-sm-6" : "col-12";
+
+    var protokoller = new (string Ad, int Gun, string Kisa)[]
+    {
+        ("Karma Aşı", 365, "Karma (1 Yıl)"),
+        ("Karma Rapel (2. Doz)", 21, "Karma Rapel (21 Gün)"),
+        ("Kuduz Aşısı", 365, "Kuduz (1 Yıl)"),
+        ("İç & Dış Parazit", 90, "Parazit (3 Ay)"),
+        ("Lösemi (FeLV)", 365, "FeLV (1 Yıl)")
+    };
+}
+
+<style>
+    .karne-yaprak {
+        max-width: 680px;
+        margin: 0 auto;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #e5d4f3;
+        box-shadow: 0 14px 34px rgba(88, 28, 135, 0.07);
+    }
+
+    .karne-ust {
+        background: linear-gradient(135deg, #581c87 0%, #9333ea 55%, #db2777 100%);
+        color: #ffffff;
+        padding: 22px 28px;
+    }
+
+    .karne-alan {
+        border-radius: 11px;
+        border: 1px solid #e5d4f3;
+        background: #fcfaff;
+    }
+
+    .karne-alan:focus {
+        background: #ffffff;
+        border-color: #9333ea;
+        box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.12);
+    }
+
+    .protokol-cip {
+        border: 1px solid #e5d4f3;
+        background: #faf5ff;
+        color: #6b21a8;
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 0.77rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .protokol-cip:hover {
+        background: #7e22ce;
+        border-color: #7e22ce;
+        color: #ffffff;
+    }
+</style>
+
+<div class="karne-yaprak">
+    <div class="karne-ust d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <div class="small opacity-75">Şefkat Vet • Sağlık Karnesi Kaydı</div>
+            <h1 class="h5 fw-bold mb-0">@ViewData["Title"]</h1>
+        </div>
+        <a asp-action="Index" class="btn btn-sm btn-light rounded-3 fw-semibold px-3" style="color: #581c87;">
+            <i class="bi bi-arrow-left me-1"></i> Deftere Dön
+        </a>
+    </div>
+
+    <div class="p-4 p-md-5">
+        @if (Model.DostSecenekleri.Count == 0)
+        {
+            <div class="text-center py-4">
+                <p class="fw-semibold mb-2">Sistemde kayıtlı evcil hayvan bulunamadı.</p>
+                <a asp-controller="Hayvan" asp-action="Ekle" class="vet-btn-gradient px-4 py-2">Evcil Hayvan Ekle</a>
+            </div>
+        }
+        else
+        {
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-4 py-2 px-3 small mb-3"></div>
+
+            <form asp-action="Ekle" method="post">
+                <div class="row g-3 mb-3">
+                    <div class="@hastaKolonCss">
+                        <label asp-for="HayvanId" class="form-label small fw-semibold"></label>
+                        <select asp-for="HayvanId" class="form-select karne-alan py-2">
+                            @foreach (var d in Model.DostSecenekleri)
+                            {
+                                string metin = Model.KlinikYetkiliMi ? $"{d.Ad} ({d.Tur}) • {d.SahipAd}" : $"{d.Ad} ({d.Tur})";
+                                <option value="@d.Id">@metin</option>
+                            }
+                        </select>
+                        <span asp-validation-for="HayvanId" class="text-danger small"></span>
+                    </div>
+
+                    @if (Model.AdminMi)
+                    {
+                        <div class="col-sm-6">
+                            <label asp-for="VeterinerId" class="form-label small fw-semibold"></label>
+                            <select asp-for="VeterinerId" class="form-select karne-alan py-2">
+                                <option value="">Belirtilmedi</option>
+                                @foreach (var h in Model.HekimSecenekleri)
+                                {
+                                    <option value="@h.Id">@h.Etiket</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AsiAdi" class="form-label small fw-semibold"></label>
+                    <input asp-for="AsiAdi" id="inpAsi" class="form-control karne-alan py-2"
+                           placeholder="Uygulanan aşı veya parazit ilacı..." />
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                        @foreach (var p in protokoller)
+                        {
+                            <button type="button" class="protokol-cip" data-ad="@p.Ad" data-gun="@p.Gun">@p.Kisa</button>
+                        }
+                    </div>
+                    <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="inpBas" class="form-label small fw-semibold">Yapıldığı Tarih</label>
+                        <input type="date" name="YapildigiTarih" id="inpBas"
+                               value="@yapildigiIso" max="@bugunIso"
+                               class="form-control karne-alan py-2" />
+                        <span asp-validation-for="YapildigiTarih" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="inpSonraki" class="form-label small fw-semibold mb-0">Sonraki Doz</label>
+                            <span class="small fw-semibold" id="farkRozet" style="color: #9333ea;">+365 gün</span>
+                        </div>
+                        <input type="date" name="SonrakiDozTarihi" id="inpSonraki"
+                               value="@sonrakiIso"
+                               class="form-control karne-alan py-2" />
+                        <div class="d-flex gap-2 mt-1 small">
+                            <a href="#" class="text-decoration-none doz-kisayol" data-gun="21">+21g</a>
+                            <a href="#" class="text-decoration-none doz-kisayol" data-gun="90">+3ay</a>
+                            <a href="#" class="text-decoration-none doz-kisayol" data-gun="365">+1yıl</a>
+                            <a href="#" class="text-decoration-none text-muted doz-kisayol" data-gun="0">Tek doz</a>
+                        </div>
+                        <span asp-validation-for="SonrakiDozTarihi" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Aciklama" class="form-label small fw-semibold"></label>
+                    <textarea asp-for="Aciklama" rows="2" maxlength="250" class="form-control karne-alan"
+                              placeholder="Seri numarası, kilo veya takip notu..."></textarea>
+                    <span asp-validation-for="Aciklama" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a asp-action="Index" class="btn bg-white border rounded-3 px-4 py-2 text-muted fw-semibold"
+                       style="border-color: #e5d4f3 !important;">Vazgeç</a>
+                    <button type="submit" class="vet-btn-gradient flex-grow-1 justify-content-center py-2">
+                        Kaydı Tamamla
+                    </button>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+<script>
+    (() => {
+        const inpAsi = document.getElementById('inpAsi');
+        const inpBas = document.getElementById('inpBas');
+        const inpSonraki = document.getElementById('inpSonraki');
+        const farkRozet = document.getElementById('farkRozet');
+
+        const farkiGuncelle = () => {
+            if (!farkRozet || !inpSonraki) return;
+            if (!inpSonraki.value) {
+                farkRozet.textContent = 'Tek dozluk';
+                return;
+            }
+            const t1 = new Date(inpBas.value || new Date());
+            const t2 = new Date(inpSonraki.value);
+            const gun = Math.round((t2 - t1) / 86400000);
+            farkRozet.textContent = gun > 0 ? `+${gun} gün` : 'Tarih kontrol edin';
+        };
+
+        const gunEkle = (gun) => {
+            if (!inpSonraki) return;
+            if (gun <= 0) {
+                inpSonraki.value = '';
+                farkiGuncelle();
+                return;
+            }
+            const baz = new Date(inpBas.value || new Date());
+            baz.setDate(baz.getDate() + gun);
+            inpSonraki.value = baz.toISOString().split('T')[0];
+            farkiGuncelle();
+        };
+
+        document.querySelectorAll('.protokol-cip').forEach(b => {
+            b.addEventListener('click', () => {
+                inpAsi.value = b.dataset.ad;
+                gunEkle(Number(b.dataset.gun));
+            });
+        });
+
+        document.querySelectorAll('.doz-kisayol').forEach(a => {
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                gunEkle(Number(a.dataset.gun));
+            });
+        });
+
+        inpBas?.addEventListener('change', farkiGuncelle);
+        inpSonraki?.addEventListener('change', farkiGuncelle);
+        farkiGuncelle();
+    })();
+</script>
