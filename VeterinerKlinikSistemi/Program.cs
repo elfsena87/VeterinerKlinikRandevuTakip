@@ -4,7 +4,7 @@ using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Entities;
 using VeterinerKlinikSistemi.Services;
 using VeterinerKlinikSistemi.Settings;
-
+using VeterinerKlinikSistemi.Endpoints;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
@@ -66,5 +66,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+app.MapKlinikRestApi();
 
 app.Run();
