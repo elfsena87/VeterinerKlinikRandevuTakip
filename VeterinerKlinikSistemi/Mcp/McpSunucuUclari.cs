@@ -26,7 +26,8 @@ public static class McpSunucuUclari
     public static IEndpointRouteBuilder MapKlinikMcpSunucusu(this IEndpointRouteBuilder app)
     {
         var mcpGrup = app.MapGroup("/mcp")
-            .WithTags("Şefkat Vet MCP Sunucusu");
+            .WithTags("Şefkat Vet MCP Sunucusu")
+            .RequireAuthorization();
 
         mcpGrup.MapGet("/", async (
             McpAracKayitDefteri kayitDefteri,

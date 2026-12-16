@@ -11,6 +11,14 @@ using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Endpoints;
 
+public sealed record ApiRandevuOlusturIstegi(
+    [property: Required] int HayvanId,
+    [property: Required] int VeterinerId,
+    [property: Required] int HizmetId,
+    [property: Required] DateTime Tarih,
+    [property: Required] string Saat,
+    [property: MaxLength(350)] string? Sikayet = null);
+
 public static class KlinikRestApiUclari
 {
     public static IEndpointRouteBuilder MapKlinikRestApi(this IEndpointRouteBuilder app)
@@ -162,6 +170,26 @@ public static class KlinikRestApiUclari
         })
         .AddEndpointFilter<DtoDogrulamaFiltresi<ApiAsiOlusturIstegi>>();
 
+        grup.MapGet("/musaitlikler", async (
+            DateTime? tarih,
+            int? hizmetId,
+            string? uzmanlik,
+            int? sureDakika,
+            IRandevuServisi randevuServisi,
+            CancellationToken ct) =>
+        {
+            DateTime hedefTarih = tarih?.Date ?? DateTime.Today.AddDays(1);
+            var hekimler = await randevuServisi.GunlukHekimMusaitlikleriniGetirAsync(
+                hedefTarih, hizmetId, uzmanlik, sureDakika, ct);
+
+            return TypedResults.Ok(new
+            {
+                tarih = hedefTarih.ToString("yyyy-MM-dd"),
+                gun = hedefTarih.DayOfWeek.ToString(),
+                hekimler
+            });
+        });
+
         grup.MapGet("/randevular", async (
             DateTime? tarih,
             VetKlinikDbContext db,
@@ -173,6 +201,47 @@ public static class KlinikRestApiUclari
             var akis = await db.RandevuAkisiProjeksiyonAsync(oturum, tarih, ct);
             return TypedResults.Ok(akis);
         });
+
+        grup.MapPost("/randevular", async Task<Results<Created<OrtakRandevuSonucu>, BadRequest<ProblemDetails>, ValidationProblem>> (
+            ApiRandevuOlusturIstegi istek,
+            IRandevuServisi randevuServisi,
+            UserManager<Kullanici> userManager,
+            ClaimsPrincipal user,
+            CancellationToken ct) =>
+        {
+            if (!TimeSpan.TryParse(istek.Saat, out TimeSpan baslangicSaati))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(istek.Saat)] = ["Saat bilgisi 'SS:dd' formatında olmalıdır (örn. 10:30)."]
+                });
+            }
+
+            var oturum = OturumCoz(userManager, user);
+            var sonuc = await randevuServisi.OrtakRandevuOlusturAsync(
+                oturum,
+                new OrtakRandevuTalebi(
+                    istek.HayvanId,
+                    istek.VeterinerId,
+                    istek.HizmetId,
+                    istek.Tarih.Date,
+                    baslangicSaati,
+                    istek.Sikayet),
+                ct);
+
+            if (!sonuc.Basarili)
+            {
+                return TypedResults.BadRequest(new ProblemDetails
+                {
+                    Title = "Randevu oluşturulamadı",
+                    Detail = sonuc.Mesaj,
+                    Status = StatusCodes.Status400BadRequest
+                });
+            }
+
+            return TypedResults.Created($"/api/v1/klinik/randevular?tarih={istek.Tarih:yyyy-MM-dd}", sonuc);
+        })
+        .AddEndpointFilter<DtoDogrulamaFiltresi<ApiRandevuOlusturIstegi>>();
 
         return app;
     }

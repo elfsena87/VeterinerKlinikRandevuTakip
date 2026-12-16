@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Entities;
+using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Mcp;
 
@@ -28,25 +29,68 @@ public sealed record HekimMusaitlikIstegi
     [AracParametre("Kontrol edilecek tarih (YYYY-AA-GG formatında, örn. 2026-12-18).")]
     public string Tarih { get; init; } = string.Empty;
 
-    [AracParametre("Planlanan randevu süresi dakika cinsinden (varsayılan: 30).")]
+    [AracParametre("İsteğe bağlı hizmet ID numarası (verilirse hizmetin süresi ve yetkili hekimler baz alınır).")]
+    public int? HizmetId { get; init; }
+
+    [AracParametre("Planlanan randevu süresi dakika cinsinden (hizmetId verilmezse kullanılır, varsayılan: 30).")]
     public int? SureDakika { get; init; }
 
     [AracParametre("İsteğe bağlı uzmanlık alanı filtresi (örn. Cerrahi, İç Hastalıkları).")]
     public string? UzmanlikFiltresi { get; init; }
 }
 
-public sealed class KlinikYapayZekaAraclari(VetKlinikDbContext db)
+public sealed record RandevuOlusturmaIstegi
 {
+    [AracParametre("Randevu alınacak evcil hayvanın ID numarası.")]
+    public int HayvanId { get; init; }
+
+    [AracParametre("Seçilen veteriner hekimin ID numarası.")]
+    public int VeterinerId { get; init; }
+
+    [AracParametre("Talep edilen hizmetin ID numarası.")]
+    public int HizmetId { get; init; }
+
+    [AracParametre("Randevu tarihi (YYYY-AA-GG formatında, örn. 2026-12-18).")]
+    public string Tarih { get; init; } = string.Empty;
+
+    [AracParametre("Randevu başlangıç saati (SS:dd formatında, örn. 10:30).")]
+    public string Saat { get; init; } = string.Empty;
+
+    [AracParametre("İsteğe bağlı muayene şikayeti veya ön not.")]
+    public string? Sikayet { get; init; }
+}
+
+public sealed class KlinikYapayZekaAraclari(
+    VetKlinikDbContext db,
+    IRandevuServisi randevuServisi,
+    IKlinikOturumSaglayici oturumSaglayici)
+{
+    private OturumBaglami YetkiliOturumGetir()
+    {
+        if (!oturumSaglayici.HttpIstegiVarMi)
+            return new OturumBaglami("STDIO_YEREL", AdminMi: true, VeterinerMi: false);
+
+        if (!oturumSaglayici.OturumAcikMi)
+            throw new UnauthorizedAccessException("MCP araçlarını kullanmak için oturum açmanız gerekir.");
+
+        return oturumSaglayici.MevcutOturumuGetir();
+    }
+
     [KlinikMcpAraci(
         "hasta_saglik_karnesi_ozetle",
-        "Belirtilen hasta ID'si veya adı/ırkı ile hastanın kimlik kartını, aşı geçmişini, yaklaşan dozlarını ve son randevularını özetler.")]
+        "Belirtilen hasta ID'si veya adı/ırkı ile yetkiniz dahilindeki hastanın kimlik kartını, aşı geçmişini ve son randevularını özetler.")]
     public async Task<object> HastaSaglikKarnesiOzetleAsync(HastaKarnesiIstegi istek)
     {
+        OturumBaglami oturum = YetkiliOturumGetir();
+
         if (istek.HayvanId is null && string.IsNullOrWhiteSpace(istek.Arama))
             throw new ArgumentException("Arama yapabilmek için 'hayvanId' veya 'arama' alanlarından en az biri verilmelidir.");
 
         DateTime bugun = DateTime.Today;
         IQueryable<Hayvan> sorgu = db.Hayvanlar.AsNoTracking();
+
+        if (!oturum.AdminMi && !oturum.VeterinerMi)
+            sorgu = sorgu.Where(h => h.SahipId == oturum.KullaniciId);
 
         if (istek.HayvanId is > 0)
         {
@@ -82,7 +126,7 @@ public sealed class KlinikYapayZekaAraclari(VetKlinikDbContext db)
             return new
             {
                 bulundu = false,
-                mesaj = "Kriterlere uygun hasta kaydı bulunamadı."
+                mesaj = "Yetkiniz dahilinde kriterlere uygun hasta kaydı bulunamadı."
             };
         }
 
@@ -183,6 +227,7 @@ public sealed class KlinikYapayZekaAraclari(VetKlinikDbContext db)
         return new
         {
             bulundu = true,
+            kapsam = (oturum.AdminMi || oturum.VeterinerMi) ? "Klinik Geneli" : "Kişisel Hasta Kayıtlarım",
             toplamEslesme = eslesenHastalar.Count,
             karneler
         };
@@ -190,15 +235,20 @@ public sealed class KlinikYapayZekaAraclari(VetKlinikDbContext db)
 
     [KlinikMcpAraci(
         "asi_risk_taramasi_yap",
-        "Klinik genelinde gecikmiş ve belirtilen gün ufku içinde yaklaşan aşıları tarayarak öncelikli takip listesi çıkarır.")]
+        "Yetkiniz dahilindeki hastalar için gecikmiş ve yaklaşan aşıları tarayarak öncelikli takip listesi çıkarır.")]
     public async Task<object> AsiRiskTaramasiYapAsync(AsiRiskTaramaIstegi istek)
     {
+        OturumBaglami oturum = YetkiliOturumGetir();
+
         DateTime bugun = DateTime.Today;
         int ufukGun = Math.Clamp(istek.UfukGunSayisi ?? 14, 1, 90);
         DateTime sinirTarih = bugun.AddDays(ufukGun);
 
         IQueryable<Asi> sorgu = db.Asilar.AsNoTracking()
             .Where(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi <= sinirTarih);
+
+        if (!oturum.AdminMi && !oturum.VeterinerMi)
+            sorgu = sorgu.Where(a => a.Hayvan != null && a.Hayvan.SahipId == oturum.KullaniciId);
 
         if (!string.IsNullOrWhiteSpace(istek.Tur))
         {
@@ -258,104 +308,108 @@ public sealed class KlinikYapayZekaAraclari(VetKlinikDbContext db)
 
     [KlinikMcpAraci(
         "hekim_musaitlik_analiz_et",
-        "Belirtilen tarihte aktif veteriner hekimlerin dolu randevu bloklarını analiz edip 09:00-18:00 arasındaki uygun saat aralıklarını hesaplar.")]
+        "Ortak klinik iş kuralları servisini kullanarak hekimlerin tanımlı vardiya saatleri ve dolu randevularına göre uygun saat aralıklarını hesaplar.")]
     public async Task<object> HekimMusaitlikAnalizEtAsync(HekimMusaitlikIstegi istek)
     {
+        YetkiliOturumGetir();
+
         if (!DateTime.TryParse(istek.Tarih, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime secilenTarih))
             throw new ArgumentException("Geçerli bir tarih giriniz (örn. '2026-12-18').");
 
-        DateTime gun = secilenTarih.Date;
-        DateTime mesaiBaslangic = gun.AddHours(9);
-        DateTime mesaiBitis = gun.AddHours(18);
-        int gerekenDakika = Math.Clamp(istek.SureDakika ?? 30, 15, 180);
-
-        IQueryable<Veteriner> hekimSorgu = db.Veterinerler.AsNoTracking().Where(v => v.AktifMi);
-        if (!string.IsNullOrWhiteSpace(istek.UzmanlikFiltresi))
-        {
-            string uzmanlik = istek.UzmanlikFiltresi.Trim();
-            hekimSorgu = hekimSorgu.Where(v => v.UzmanlikAlani.Contains(uzmanlik));
-        }
-
-        var hekimler = await hekimSorgu
-            .OrderBy(v => v.AdSoyad)
-            .Select(v => new { v.Id, v.AdSoyad, v.UzmanlikAlani })
-            .ToListAsync();
-
-        var gunRandevulari = await db.Randevular.AsNoTracking()
-            .Where(r => r.RandevuTarihi >= mesaiBaslangic
-                        && r.RandevuTarihi < mesaiBitis
-                        && r.Durum != RandevuDurumu.Reddedildi)
-            .OrderBy(r => r.RandevuTarihi)
-            .Select(r => new
-            {
-                r.VeterinerId,
-                r.RandevuTarihi,
-                r.BitisTarihi
-            })
-            .ToListAsync();
-
-        var hekimProgramlari = hekimler.Select(hekim =>
-        {
-            var doluBloklar = gunRandevulari
-                .Where(r => r.VeterinerId == hekim.Id)
-                .ToList();
-
-            var bosAraliklar = new List<string>();
-            DateTime imlec = mesaiBaslangic;
-
-            foreach (var blok in doluBloklar)
-            {
-                DateTime blokBas = blok.RandevuTarihi < mesaiBaslangic ? mesaiBaslangic : blok.RandevuTarihi;
-                DateTime blokBit = blok.BitisTarihi > mesaiBitis ? mesaiBitis : blok.BitisTarihi;
-
-                if ((blokBas - imlec).TotalMinutes >= gerekenDakika)
-                    bosAraliklar.Add($"{imlec:HH:mm} - {blokBas:HH:mm}");
-
-                if (blokBit > imlec)
-                    imlec = blokBit;
-            }
-
-            if ((mesaiBitis - imlec).TotalMinutes >= gerekenDakika)
-                bosAraliklar.Add($"{imlec:HH:mm} - {mesaiBitis:HH:mm}");
-
-            return new
-            {
-                veterinerId = hekim.Id,
-                hekim.AdSoyad,
-                hekim.UzmanlikAlani,
-                doluRandevuSayisi = doluBloklar.Count,
-                musaitMi = bosAraliklar.Count > 0,
-                uygunSaatAraliklari = bosAraliklar
-            };
-        }).ToList();
+        var programlar = await randevuServisi.GunlukHekimMusaitlikleriniGetirAsync(
+            secilenTarih.Date,
+            istek.HizmetId,
+            istek.UzmanlikFiltresi,
+            istek.SureDakika);
 
         return new
         {
-            tarih = gun.ToString("yyyy-MM-dd"),
-            istenenSureDakika = gerekenDakika,
-            mesaiSaatleri = "09:00 - 18:00",
-            hekimProgramlari
+            tarih = secilenTarih.ToString("yyyy-MM-dd"),
+            gun = secilenTarih.DayOfWeek.ToString(),
+            hizmetId = istek.HizmetId,
+            hekimProgramlari = programlar.Select(p => new
+            {
+                veterinerId = p.VeterinerId,
+                adSoyad = p.AdSoyad,
+                uzmanlikAlani = p.UzmanlikAlani,
+                vardiyaSaatleri = p.VardiyaSaatleri,
+                doluRandevuSayisi = p.DoluRandevuSayisi,
+                musaitMi = p.MusaitMi,
+                uygunSaatAraliklari = p.UygunSaatSlotlari
+            })
+        };
+    }
+
+    [KlinikMcpAraci(
+        "randevu_olustur",
+        "Ortak iş kuralları motorunu kullanarak çakışma ve mesai kontrolü yapar; uygunsa 'Bekliyor' durumunda yeni randevu oluşturur, çakışma varsa nedenini açıklar.")]
+    public async Task<object> RandevuOlusturAsync(RandevuOlusturmaIstegi istek)
+    {
+        OturumBaglami oturum = YetkiliOturumGetir();
+
+        if (!DateTime.TryParse(istek.Tarih, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime tarih))
+            throw new ArgumentException("Geçerli bir tarih giriniz (YYYY-AA-GG formatında, örn. '2026-12-18').");
+
+        if (!TimeSpan.TryParse(istek.Saat, CultureInfo.InvariantCulture, out TimeSpan saat))
+            throw new ArgumentException("Geçerli bir saat giriniz (SS:dd formatında, örn. '10:30').");
+
+        OrtakRandevuSonucu sonuc = await randevuServisi.OrtakRandevuOlusturAsync(
+            oturum,
+            new OrtakRandevuTalebi(
+                istek.HayvanId,
+                istek.VeterinerId,
+                istek.HizmetId,
+                tarih.Date,
+                saat,
+                istek.Sikayet));
+
+        return new
+        {
+            basarili = sonuc.Basarili,
+            mesaj = sonuc.Mesaj,
+            randevuId = sonuc.RandevuId,
+            hastaAdi = sonuc.HastaAdi,
+            veterinerAdi = sonuc.VeterinerAdi,
+            hizmetAdi = sonuc.HizmetAdi,
+            baslangic = sonuc.Baslangic?.ToString("yyyy-MM-dd HH:mm"),
+            bitis = sonuc.Bitis?.ToString("yyyy-MM-dd HH:mm"),
+            toplamUcret = sonuc.ToplamUcret,
+            durum = sonuc.Durum
         };
     }
 
     [KlinikMcpAraci(
         "klinik_durum_panosu_getir",
-        "Klinikteki toplam hasta sayısını, tür dağılımını, ortalama kiloları, gecikmiş/yaklaşan aşı sayısını ve hekim yoğunluğunu canlı raporlar.")]
+        "Yetkiniz kapsamındaki toplam hasta sayısını, tür dağılımını, ortalama kiloları, gecikmiş/yaklaşan aşı sayısını ve hekim yoğunluğunu canlı raporlar.")]
     public async Task<object> KlinikDurumPanosuGetirAsync()
     {
+        OturumBaglami oturum = YetkiliOturumGetir();
+        bool personelMi = oturum.AdminMi || oturum.VeterinerMi;
+
         DateTime bugun = DateTime.Today;
         DateTime yarin = bugun.AddDays(1);
         DateTime ikiHaftaSonra = bugun.AddDays(14);
 
-        int toplamHasta = await db.Hayvanlar.AsNoTracking().CountAsync();
-        int gecikmisAsi = await db.Asilar.AsNoTracking()
+        IQueryable<Hayvan> hayvanSorgu = db.Hayvanlar.AsNoTracking();
+        IQueryable<Asi> asiSorgu = db.Asilar.AsNoTracking();
+        IQueryable<Randevu> randevuSorgu = db.Randevular.AsNoTracking();
+
+        if (!personelMi)
+        {
+            hayvanSorgu = hayvanSorgu.Where(h => h.SahipId == oturum.KullaniciId);
+            asiSorgu = asiSorgu.Where(a => a.Hayvan != null && a.Hayvan.SahipId == oturum.KullaniciId);
+            randevuSorgu = randevuSorgu.Where(r => r.Hayvan != null && r.Hayvan.SahipId == oturum.KullaniciId);
+        }
+
+        int toplamHasta = await hayvanSorgu.CountAsync();
+        int gecikmisAsi = await asiSorgu
             .CountAsync(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi < bugun);
-        int yaklasanAsi = await db.Asilar.AsNoTracking()
+        int yaklasanAsi = await asiSorgu
             .CountAsync(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi >= bugun && a.SonrakiDozTarihi <= ikiHaftaSonra);
-        int bugunkuRandevu = await db.Randevular.AsNoTracking()
+        int bugunkuRandevu = await randevuSorgu
             .CountAsync(r => r.Durum != RandevuDurumu.Reddedildi && r.RandevuTarihi >= bugun && r.RandevuTarihi < yarin);
 
-        var hamTur = await db.Hayvanlar.AsNoTracking()
+        var hamTur = await hayvanSorgu
             .GroupBy(h => h.Tur)
             .Select(g => new
             {
@@ -382,6 +436,7 @@ public sealed class KlinikYapayZekaAraclari(VetKlinikDbContext db)
         return new
         {
             raporZamani = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            yetkiKapsami = personelMi ? "Klinik Geneli" : "Üye Hesabı",
             ozet = new
             {
                 toplamHasta,

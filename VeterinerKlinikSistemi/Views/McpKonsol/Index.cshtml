@@ -1,154 +1,142 @@
 @{
-    ViewData["Title"] = "AI & MCP Klinik Konsolu";
-    string semaJson = ViewData["AracSemaJson"] as string ?? "{\"tools\":[]}";
+    ViewData["Title"] = "AI & MCP Konsolu";
 }
 
 <style>
-    .mcp-hero {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f766e 100%);
+    .mcp-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
         border-radius: 1rem;
         color: #f8fafc;
         padding: 1.5rem 1.75rem;
-        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
-    }
-    .mcp-pill {
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 999px;
-        font-size: 0.78rem;
-        padding: 0.3rem 0.8rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
     }
     .mcp-arac-kart {
         border: 1px solid #e2e8f0;
         border-radius: 0.9rem;
         background: #ffffff;
-        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        padding: 1rem 1.1rem;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        text-align: left;
+        width: 100%;
     }
     .mcp-arac-kart:hover {
-        border-color: #0d9488;
-        box-shadow: 0 8px 20px rgba(13, 148, 136, 0.08);
+        border-color: #6366f1;
+        transform: translateY(-1px);
     }
-    .mcp-arac-kart.aktif-kart {
-        border-color: #0d9488;
-        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    .mcp-arac-kart.active {
+        border-color: #4f46e5;
+        background: #eef2ff;
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.14);
     }
-    .mcp-kod-kutusu {
+    .rpc-kod-kutusu {
         background: #0b1120;
         color: #e2e8f0;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.79rem;
+        font-size: 0.78rem;
         border-radius: 0.75rem;
-        padding: 1rem;
-        max-height: 360px;
+        padding: 0.95rem;
+        max-height: 290px;
         overflow: auto;
         white-space: pre-wrap;
-        word-break: break-word;
-    }
-    .mcp-slot-rozet {
-        background: #ecfdf5;
-        color: #065f46;
-        border: 1px solid #a7f3d0;
-        border-radius: 0.5rem;
-        padding: 0.28rem 0.6rem;
-        font-size: 0.8rem;
-        font-weight: 600;
-        display: inline-block;
     }
 </style>
 
 <div class="container-fluid px-0">
-    <!-- Üst Protokol Başlığı -->
-    <div class="mcp-hero mb-4">
+    <!-- Üst Bilgi Şeridi -->
+    <div class="mcp-banner mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <div class="d-flex flex-wrap gap-2 mb-2">
-                    <span class="mcp-pill"><i class="bi bi-broadcast text-info"></i> MCP Protokolü: 2024-11-05</span>
-                    <span class="mcp-pill"><i class="bi bi-braces text-warning"></i> JSON-RPC 2.0 (POST /mcp)</span>
-                    <span class="mcp-pill"><i class="bi bi-terminal text-success"></i> STDIO (--mcp-stdio)</span>
+                    <span class="badge bg-info-subtle text-info-emphasis">JSON-RPC 2.0</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis">Reflection Schema Engine</span>
+                    <span class="badge bg-success-subtle text-success-emphasis">Yetkili &amp; Rol İzoleli (/mcp)</span>
                 </div>
-                <h1 class="h4 fw-bold mb-1">Şefkat Vet • Yapay Zekâ &amp; MCP Klinik Konsolu</h1>
+                <h1 class="h4 fw-bold mb-1">Şefkat Vet • Yapay Zekâ &amp; MCP Sunucu Konsolu</h1>
                 <p class="mb-0 text-white-50 small">
-                    C# Reflection motoru tarafından çalışma zamanında keşfedilen klinik araçları doğrudan veritabanı üzerinde test edin ve canlı protokol trafiğini inceleyin.
+                    Model Context Protocol (<code>2024-11-05</code>) araçlarını canlı olarak test edin; ortak iş kuralları servisi üzerinden okuma ve randevu yazma işlemlerini doğrulayın.
                 </p>
             </div>
             <div class="text-md-end">
-                <div class="small text-white-50">Aktif Sunucu</div>
-                <div class="fw-semibold font-monospace">sefkat-vet-mcp-sunucusu</div>
-                <span id="mcp-durum-rozeti" class="badge bg-success mt-1">
-                    <i class="bi bi-check-circle me-1"></i>4 Araç Çevrimiçi
-                </span>
+                <div class="small text-white-50">Taşıma Katmanı</div>
+                <code class="text-info">HTTP POST /mcp &amp; STDIO</code>
+                <div>
+                    <span id="mcp-durum-rozeti" class="badge bg-success mt-1">
+                        <i class="bi bi-check-circle me-1"></i>5 Araç Çevrimiçi
+                    </span>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="row g-4">
-        <!-- Sol Kolon: Dinamik Araç Kartları -->
-        <div class="col-lg-5">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2 class="h6 fw-bold text-uppercase text-muted mb-0">
-                    <i class="bi bi-grid-1x2 me-1 text-teal"></i>Kayıtlı MCP Yapay Zekâ Araçları
-                </h2>
-                <span class="badge bg-light text-dark border">Otomatik Şema Üretimi</span>
-            </div>
-
-            <div id="mcp-arac-listesi" class="d-flex flex-column gap-3"></div>
-        </div>
-
-        <!-- Sağ Kolon: Görsel Rapor & Canlı JSON-RPC 2.0 Denetçisi -->
-        <div class="col-lg-7">
+        <!-- Sol Kolon: MCP Araç Listesi -->
+        <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div>
-                        <span class="text-muted small d-block">Çalıştırılan Araç Çıktısı</span>
-                        <h2 id="secili-arac-baslik" class="h6 fw-bold mb-0">Henüz bir araç çalıştırılmadı</h2>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span id="cagri-sure-rozeti" class="badge bg-light text-secondary border d-none">0 ms</span>
-                        <ul class="nav nav-pills nav-sm" role="tablist">
-                            <li class="nav-item">
-                                <button class="nav-link active py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#sekme-gorsel" type="button">
-                                    <i class="bi bi-bar-chart-line me-1"></i>Klinik Rapor
-                                </button>
-                            </li>
-                            <li class="nav-item">
-                                <button class="nav-link py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#sekme-protokol" type="button">
-                                    <i class="bi bi-code-slash me-1"></i>JSON-RPC 2.0
-                                </button>
-                            </li>
-                        </ul>
+                <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-uppercase text-muted">Kayıtlı MCP Araçları</span>
+                    <span id="arac-sayisi-rozet" class="badge bg-primary">5 Araç</span>
+                </div>
+                <div class="card-body p-3 d-flex flex-column gap-2" id="mcp-arac-listesi">
+                    <div class="text-center py-4 text-muted small">
+                        <div class="spinner-border spinner-border-sm text-primary me-1"></div>
+                        Araç şemaları yükleniyor...
                     </div>
                 </div>
+            </div>
+        </div>
 
+        <!-- Sağ Kolon: Dinamik Parametre Formu, Görsel Çıktı ve JSON-RPC Denetçisi -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h2 id="secili-arac-baslik" class="h6 fw-bold mb-0">Araç Seçiniz</h2>
+                        <small id="secili-arac-aciklama" class="text-muted"></small>
+                    </div>
+                    <span id="secili-arac-rozet" class="badge bg-indigo-subtle text-primary-emphasis border">MCP Tool</span>
+                </div>
                 <div class="card-body p-4">
-                    <div class="tab-content">
-                        <!-- Sekme 1: Görsel Klinik Rapor -->
-                        <div class="tab-pane fade show active" id="sekme-gorsel">
-                            <div id="gorsel-sonuc-alani" class="text-center py-5 text-muted">
-                                <i class="bi bi-cpu fs-1 text-secondary opacity-50 d-block mb-2"></i>
-                                <p class="mb-1 fw-semibold">Sol panelden bir yapay zekâ aracı seçip çalıştırın.</p>
-                                <small>Sonuçlar hem klinik kartlara dönüştürülür hem de ham JSON-RPC çıktısı kaydedilir.</small>
-                            </div>
-                        </div>
+                    <form id="mcp-parametre-formu" class="row g-3"></form>
+                    <div class="mt-4 d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" id="btn-arac-calistir" class="btn btn-primary px-4">
+                            <i class="bi bi-play-fill me-1"></i>Aracı Çalıştır (tools/call)
+                        </button>
+                        <span id="cagri-durum-metni" class="small text-muted"></span>
+                    </div>
+                </div>
+            </div>
 
-                        <!-- Sekme 2: Ham JSON-RPC 2.0 İstek / Yanıt Kanıtı -->
-                        <div class="tab-pane fade" id="sekme-protokol">
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small fw-bold text-secondary">İstek (POST /mcp → tools/call)</span>
-                                    <span class="badge bg-secondary-subtle text-secondary">application/json</span>
-                                </div>
-                                <pre id="rpc-istek-kodu" class="mcp-kod-kutusu mb-0">// Henüz istek gönderilmedi.</pre>
-                            </div>
-                            <div>
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small fw-bold text-secondary">Sunucu Yanıtı (JSON-RPC 2.0 Result)</span>
-                                    <span id="rpc-durum-kodu" class="badge bg-light text-dark border">-</span>
-                                </div>
-                                <pre id="rpc-yanit-kodu" class="mcp-kod-kutusu mb-0">// Yanıt burada görüntülenecek.</pre>
-                            </div>
+            <!-- Görsel Sonuç Kartı -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small">Klinik Yapay Zekâ Çıktısı</span>
+                    <span id="sonuc-sure-rozet" class="badge bg-light text-dark border">Bekleniyor</span>
+                </div>
+                <div class="card-body p-4" id="mcp-gorsel-sonuc">
+                    <div class="text-muted small">Soldan bir araç seçip <strong>Aracı Çalıştır</strong> düğmesine basın.</div>
+                </div>
+            </div>
+
+            <!-- Canlı JSON-RPC 2.0 Trafik Denetçisi -->
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-header bg-white py-2 px-3 small fw-bold text-muted">
+                            JSON-RPC 2.0 İstek (Request)
+                        </div>
+                        <div class="card-body p-3">
+                            <pre id="rpc-istek-kutu" class="rpc-kod-kutusu mb-0">{}</pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-header bg-white py-2 px-3 small fw-bold text-muted">
+                            JSON-RPC 2.0 Yanıt (Response)
+                        </div>
+                        <div class="card-body p-3">
+                            <pre id="rpc-yanit-kutu" class="rpc-kod-kutusu mb-0">{}</pre>
                         </div>
                     </div>
                 </div>
@@ -160,319 +148,245 @@
 @section Scripts {
 <script>
 (() => {
-    const semaVerisi = @Html.Raw(semaJson);
-    const araclar = Array.isArray(semaVerisi?.tools) ? semaVerisi.tools : [];
-
-    const yarinTarih = (() => {
-        const d = new Date();
-        d.setDate(d.getDate() + 1);
-        return d.toISOString().slice(0, 10);
-    })();
+    const yarin = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
     const ARAC_VITRIN = {
-        klinik_durum_panosu_getir: {
-            baslik: "Klinik Durum Panosu",
-            ikon: "bi-speedometer2",
-            rozet: "Canlı Analitik",
-            varsayilanlar: {}
+        hasta_saglik_karnesi_ozetle: {
+            baslik: "Hasta Sağlık Karnesi Özetle",
+            ikon: "bi-heart-pulse",
+            rozet: "Okuma • Rol İzoleli",
+            varsayilanlar: { hayvanId: 1 }
         },
         asi_risk_taramasi_yap: {
             baslik: "Aşı Risk & Gecikme Taraması",
             ikon: "bi-shield-exclamation",
-            rozet: "Öncelik Skoru",
+            rozet: "Okuma • Risk Analizi",
             varsayilanlar: { ufukGunSayisi: 14 }
         },
         hekim_musaitlik_analiz_et: {
-            baslik: "Hekim Müsaitlik & Slot Analizi",
-            ikon: "bi-calendar2-week",
-            rozet: "Aralık Algoritması",
-            varsayilanlar: { tarih: yarinTarih, sureDakika: 30 }
+            baslik: "Hekim Müsaitlik & Vardiya Analizi",
+            ikon: "bi-clock-history",
+            rozet: "Okuma • Ortak Servis",
+            varsayilanlar: { tarih: yarin, hizmetId: 1 }
         },
-        hasta_saglik_karnesi_ozetle: {
-            baslik: "Hasta Sağlık Karnesi Özeti",
-            ikon: "bi-file-medical",
-            rozet: "Çoklu Tablo Özeti",
-            varsayilanlar: { hayvanId: 1 }
+        randevu_olustur: {
+            baslik: "Yeni Randevu Oluştur (Veri Yazan Araç)",
+            ikon: "bi-calendar-plus",
+            rozet: "Yazma & Çakışma Kontrolü",
+            varsayilanlar: { hayvanId: 1, veterinerId: 1, hizmetId: 1, tarih: yarin, saat: "10:00", sikayet: "Genel kontrol" }
+        },
+        klinik_durum_panosu_getir: {
+            baslik: "Canlı Klinik Durum Panosu",
+            ikon: "bi-graph-up",
+            rozet: "Okuma • Özet Rapor",
+            varsayilanlar: {}
         }
     };
 
-    const escapeHtml = (deger) => String(deger ?? "")
+    const escapeHtml = (val) => String(val ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 
     const GORSEL_RENDERER = {
-        klinik_durum_panosu_getir: (v) => {
-            const ozet = v.ozet ?? {};
-            const turler = v.turDagilimi ?? [];
-            const hekimler = v.hekimYogunluk ?? [];
-
+        randevu_olustur: (v) => {
+            if (!v.basarili) {
+                return `
+                    <div class="alert alert-danger border-0 shadow-sm mb-0">
+                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Randevu Oluşturulamadı (İş Kuralı Engeli)</div>
+                        <div>${escapeHtml(v.mesaj)}</div>
+                    </div>`;
+            }
             return `
-                <div class="row g-3 mb-4">
-                    <div class="col-6 col-md-3">
-                        <div class="p-3 rounded-3 bg-primary-subtle text-primary-emphasis">
-                            <div class="small">Toplam Hasta</div>
-                            <div class="h4 fw-bold mb-0">${ozet.toplamHasta ?? 0}</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="p-3 rounded-3 bg-danger-subtle text-danger-emphasis">
-                            <div class="small">Gecikmiş Aşı</div>
-                            <div class="h4 fw-bold mb-0">${ozet.gecikmisAsiSayisi ?? 0}</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="p-3 rounded-3 bg-warning-subtle text-warning-emphasis">
-                            <div class="small">Yaklaşan Aşı</div>
-                            <div class="h4 fw-bold mb-0">${ozet.yaklasanAsiSayisi ?? 0}</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="p-3 rounded-3 bg-success-subtle text-success-emphasis">
-                            <div class="small">Bugünkü Randevu</div>
-                            <div class="h4 fw-bold mb-0">${ozet.bugunkuRandevuSayisi ?? 0}</div>
-                        </div>
-                    </div>
+                <div class="alert alert-success border-0 shadow-sm mb-3">
+                    <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-2"></i>${escapeHtml(v.mesaj)}</div>
+                    <small>Randevu No: <strong>#${v.randevuId}</strong> • Durum: <span class="badge bg-warning text-dark">${escapeHtml(v.durum)}</span></small>
                 </div>
-
-                <h6 class="fw-bold small text-uppercase text-muted mb-2">Tür Bazlı Hasta & Ortalama Kilo Dağılımı</h6>
-                <div class="table-responsive mb-4">
-                    <table class="table table-sm table-hover align-middle border">
-                        <thead class="table-light">
-                            <tr><th>Tür</th><th>Hasta Sayısı</th><th>Ortalama Ağırlık</th></tr>
-                        </thead>
-                        <tbody>
-                            ${turler.length ? turler.map(t => `
-                                <tr>
-                                    <td class="fw-semibold">${escapeHtml(t.tur)}</td>
-                                    <td><span class="badge bg-secondary">${t.hastaSayisi} kayıt</span></td>
-                                    <td>${t.ortalamaKiloKg} kg</td>
-                                </tr>`).join("") : `<tr><td colspan="3" class="text-muted text-center">Kayıt bulunamadı</td></tr>`}
-                        </tbody>
-                    </table>
-                </div>
-
-                <h6 class="fw-bold small text-uppercase text-muted mb-2">Aktif Veteriner Hekim İş Yükü</h6>
-                <div class="list-group">
-                    ${hekimler.map(h => `
-                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="fw-semibold">${escapeHtml(h.adSoyad)}</div>
-                                <small class="text-muted">${escapeHtml(h.uzmanlikAlani)}</small>
-                            </div>
-                            <div class="text-end">
-                                <span class="badge bg-info-subtle text-info-emphasis me-1">Aktif: ${h.aktifRandevu}</span>
-                                <span class="badge bg-success-subtle text-success-emphasis">Tamamlanan: ${h.tamamlanan}</span>
-                            </div>
-                        </div>`).join("")}
-                </div>
-                <div class="text-end text-muted small mt-3">Rapor Zamanı: ${escapeHtml(v.raporZamani)}</div>`;
+                <div class="border rounded-3 p-3 bg-light">
+                    <div class="row g-2 small">
+                        <div class="col-sm-6"><strong>Hasta:</strong> ${escapeHtml(v.hastaAdi)}</div>
+                        <div class="col-sm-6"><strong>Veteriner Hekim:</strong> ${escapeHtml(v.veterinerAdi)}</div>
+                        <div class="col-sm-6"><strong>Hizmet:</strong> ${escapeHtml(v.hizmetAdi)}</div>
+                        <div class="col-sm-6"><strong>Ücret:</strong> ${v.toplamUcret} ₺</div>
+                        <div class="col-12"><strong>Zaman Aralığı:</strong> ${escapeHtml(v.baslangic)} → ${escapeHtml(v.bitis)}</div>
+                    </div>
+                </div>`;
         },
-
-        asi_risk_taramasi_yap: (v) => {
-            const kayitlar = v.kayitlar ?? [];
-            return `
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <span class="badge bg-dark">Ufuk: ${v.ufukGunSayisi} Gün</span>
-                    <span class="badge bg-danger">Gecikmiş: ${v.gecikmisSayisi}</span>
-                    <span class="badge bg-warning text-dark">Yaklaşan: ${v.yaklasanSayisi}</span>
-                </div>
-                ${kayitlar.length === 0
-                    ? `<div class="alert alert-success mb-0"><i class="bi bi-check-circle me-2"></i>Belirtilen aralıkta riskli veya gecikmiş aşı kaydı bulunmuyor.</div>`
-                    : `<div class="table-responsive">
-                        <table class="table table-sm table-bordered align-middle mb-0">
-                            <thead class="table-light">
-                                <tr><th>Hasta</th><th>Aşı</th><th>Planlanan</th><th>Durum</th></tr>
-                            </thead>
-                            <tbody>
-                                ${kayitlar.map(k => `
-                                    <tr>
-                                        <td><strong>${escapeHtml(k.hastaAd)}</strong> <small class="text-muted">(${escapeHtml(k.hastaTur)})</small></td>
-                                        <td>${escapeHtml(k.asiAdi)}</td>
-                                        <td>${escapeHtml(k.planlananTarih)}</td>
-                                        <td><span class="badge ${k.gunFarki < 0 ? "bg-danger" : "bg-warning text-dark"}">${escapeHtml(k.oncelik)}</span></td>
-                                    </tr>`).join("")}
-                            </tbody>
-                        </table>
-                    </div>`}`;
-        },
-
         hekim_musaitlik_analiz_et: (v) => {
             const programlar = v.hekimProgramlari ?? [];
+            if (programlar.length === 0) {
+                return `<div class="alert alert-warning mb-0">Seçilen kriterlere uygun aktif hekim bulunamadı.</div>`;
+            }
             return `
-                <div class="alert alert-light border d-flex justify-content-between align-items-center py-2 mb-3">
-                    <span><strong>Tarih:</strong> ${escapeHtml(v.tarih)} • <strong>Mesai:</strong> ${escapeHtml(v.mesaiSaatleri)}</span>
-                    <span class="badge bg-primary">Min. Süre: ${v.istenenSureDakika} dk</span>
-                </div>
-                <div class="d-flex flex-column gap-3">
-                    ${programlar.map(p => `
+                <div class="small text-muted mb-2">Tarih: <strong>${escapeHtml(v.tarih)}</strong> (${escapeHtml(v.gun)})</div>
+                <div class="d-flex flex-column gap-2">
+                    ${programlar.map(h => `
                         <div class="border rounded-3 p-3">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <div>
-                                    <div class="fw-bold">${escapeHtml(p.adSoyad)}</div>
-                                    <small class="text-muted">${escapeHtml(p.uzmanlikAlani)}</small>
-                                </div>
-                                <span class="badge ${p.musaitMi ? "bg-success" : "bg-secondary"}">
-                                    ${p.musaitMi ? "Müsait Slot Var" : "Dolu"} (${p.doluRandevuSayisi} randevu)
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong>${escapeHtml(h.adSoyad)}</strong>
+                                <span class="badge ${h.musaitMi ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary"}">
+                                    ${h.musaitMi ? `${(h.uygunSaatAraliklari ?? []).length} Uygun Slot` : "Müsait Slot Yok"}
                                 </span>
                             </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                ${(p.uygunSaatAraliklari ?? []).map(s => `<span class="mcp-slot-rozet"><i class="bi bi-clock me-1"></i>${escapeHtml(s)}</span>`).join("")}
+                            <div class="small text-muted mb-2">Uzmanlık: ${escapeHtml(h.uzmanlikAlani)} • Vardiya: ${(h.vardiyaSaatleri ?? []).join(", ") || "Tanımsız"}</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                ${(h.uygunSaatAraliklari ?? []).map(s => `<span class="badge bg-primary-subtle text-primary-emphasis">${escapeHtml(s)}</span>`).join("")}
                             </div>
                         </div>`).join("")}
                 </div>`;
-        },
-
-        hasta_saglik_karnesi_ozetle: (v) => {
-            if (!v.bulundu) {
-                return `<div class="alert alert-warning mb-0"><i class="bi bi-search me-2"></i>${escapeHtml(v.mesaj)}</div>`;
-            }
-            return (v.karneler ?? []).map(k => `
-                <div class="border rounded-3 p-3 mb-3">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <div>
-                            <h5 class="h6 fw-bold mb-0">#${k.hastaId} • ${escapeHtml(k.ad)} <small class="text-muted">(${escapeHtml(k.tur)} / ${escapeHtml(k.irk)})</small></h5>
-                            <small class="text-muted">Sahip: ${escapeHtml(k.sahip)} • Ağırlık: ${k.kiloKg} kg</small>
-                        </div>
-                        <span class="badge bg-info-subtle text-info-emphasis">${escapeHtml(k.klinikUyari)}</span>
-                    </div>
-                    <div class="row g-3 mt-1">
-                        <div class="col-md-6">
-                            <div class="small fw-bold text-muted mb-1">Aşı Geçmişi (${(k.asilar ?? []).length})</div>
-                            ${(k.asilar ?? []).length
-                                ? k.asilar.map(a => `<div class="small border-bottom py-1"><strong>${escapeHtml(a.asiAdi)}</strong> — ${escapeHtml(a.yapildigiTarih)} <span class="badge bg-light text-dark border">${escapeHtml(a.durum)}</span></div>`).join("")
-                                : `<small class="text-muted">Kayıtlı aşı yok.</small>`}
-                        </div>
-                        <div class="col-md-6">
-                            <div class="small fw-bold text-muted mb-1">Son Randevular (${(k.sonRandevular ?? []).length})</div>
-                            ${(k.sonRandevular ?? []).length
-                                ? k.sonRandevular.map(r => `<div class="small border-bottom py-1">${escapeHtml(r.tarih)} • ${escapeHtml(r.hizmet)} <span class="badge bg-secondary-subtle text-secondary">${escapeHtml(r.durum)}</span></div>`).join("")
-                                : `<small class="text-muted">Randevu geçmişi yok.</small>`}
-                        </div>
-                    </div>
-                </div>`).join("");
         }
     };
 
-    const listeKonteyner = document.getElementById("mcp-arac-listesi");
-    let cagriSayaci = 1;
+    let araclar = [];
+    let seciliArac = null;
+    let istekSayaci = 1;
 
-    araclar.forEach((arac) => {
-        const vitrin = ARAC_VITRIN[arac.name] ?? { baslik: arac.name, ikon: "bi-cpu", rozet: "MCP Tool", varsayilanlar: {} };
-        const ozellikler = arac.inputSchema?.properties ?? {};
+    const aracListesiniCiz = () => {
+        const listeAlani = document.getElementById("mcp-arac-listesi");
+        document.getElementById("arac-sayisi-rozet").textContent = `${araclar.length} Araç`;
+        document.getElementById("mcp-durum-rozeti").innerHTML = `<i class="bi bi-check-circle me-1"></i>${araclar.length} Araç Çevrimiçi`;
+
+        listeAlani.innerHTML = araclar.map(a => {
+            const vitrin = ARAC_VITRIN[a.name] ?? { baslik: a.name, ikon: "bi-cpu", rozet: "MCP Tool" };
+            const aktif = seciliArac?.name === a.name ? "active" : "";
+            return `
+                <button type="button" class="mcp-arac-kart ${aktif}" data-arac="${escapeHtml(a.name)}">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small text-dark"><i class="bi ${vitrin.ikon} me-1 text-primary"></i>${escapeHtml(vitrin.baslik)}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <code class="small text-muted">${escapeHtml(a.name)}</code>
+                        <span class="badge bg-light text-dark border" style="font-size:0.68rem;">${escapeHtml(vitrin.rozet)}</span>
+                    </div>
+                </button>`;
+        }).join("");
+    };
+
+    const formOlustur = (arac) => {
+        seciliArac = arac;
+        aracListesiniCiz();
+
+        const vitrin = ARAC_VITRIN[arac.name] ?? { baslik: arac.name, rozet: "MCP Tool", varsayilanlar: {} };
+        document.getElementById("secili-arac-baslik").textContent = vitrin.baslik;
+        document.getElementById("secili-arac-aciklama").textContent = arac.description ?? "";
+        document.getElementById("secili-arac-rozet").textContent = vitrin.rozet;
+
+        const form = document.getElementById("mcp-parametre-formu");
+        const props = arac.inputSchema?.properties ?? {};
         const zorunlular = new Set(arac.inputSchema?.required ?? []);
+        const anahtarlar = Object.keys(props);
 
-        const alanHtml = Object.entries(ozellikler).map(([alanAdi, tanim]) => {
-            const inputTipi = tanim.format === "date" ? "date" : (tanim.type === "integer" || tanim.type === "number" ? "number" : "text");
-            const varsayilan = vitrin.varsayilanlar[alanAdi] ?? "";
-            const zorunluIsaret = zorunlular.has(alanAdi) ? `<span class="text-danger">*</span>` : "";
+        if (anahtarlar.length === 0) {
+            form.innerHTML = `<div class="col-12"><div class="alert alert-light border mb-0 small text-muted">Bu araç parametre gerektirmez; doğrudan çalıştırabilirsiniz.</div></div>`;
+            return;
+        }
+
+        form.innerHTML = anahtarlar.map(key => {
+            const tanim = props[key];
+            const zorunlu = zorunlular.has(key);
+            const varsayilan = vitrin.varsayilanlar?.[key] ?? "";
+            const inputTip = (tanim.type === "integer" || tanim.type === "number") ? "number" : "text";
 
             return `
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold mb-1">${escapeHtml(alanAdi)} ${zorunluIsaret}</label>
-                    <input type="${inputTipi}"
-                           class="form-control form-control-sm mcp-param-input"
-                           data-alan="${escapeHtml(alanAdi)}"
-                           data-tip="${escapeHtml(tanim.type)}"
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold mb-1">
+                        <code>${escapeHtml(key)}</code>
+                        ${zorunlu ? `<span class="text-danger">*</span>` : `<span class="text-muted fw-normal">(isteğe bağlı)</span>`}
+                    </label>
+                    <input type="${inputTip}"
+                           class="form-control form-control-sm mcp-input"
+                           data-key="${escapeHtml(key)}"
+                           data-type="${escapeHtml(tanim.type ?? "string")}"
                            value="${escapeHtml(varsayilan)}"
                            placeholder="${escapeHtml(tanim.description ?? "")}" />
+                    <div class="form-text" style="font-size:0.74rem;">${escapeHtml(tanim.description ?? "")}</div>
                 </div>`;
         }).join("");
+    };
 
-        const kart = document.createElement("div");
-        kart.className = "mcp-arac-kart p-3";
-        kart.innerHTML = `
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-teal-subtle text-dark border"><i class="bi ${vitrin.ikon}"></i></span>
-                    <div>
-                        <div class="fw-bold small">${escapeHtml(vitrin.baslik)}</div>
-                        <code class="small text-muted">${escapeHtml(arac.name)}</code>
-                    </div>
-                </div>
-                <span class="badge bg-light text-secondary border">${escapeHtml(vitrin.rozet)}</span>
-            </div>
-            <p class="small text-muted mb-2">${escapeHtml(arac.description)}</p>
-            <form class="mcp-arac-form" data-arac="${escapeHtml(arac.name)}">
-                ${alanHtml}
-                <button type="submit" class="btn btn-dark btn-sm w-100 mt-1">
-                    <i class="bi bi-play-fill me-1"></i>Aracı Çalıştır
-                </button>
-            </form>`;
+    const araciCalistir = async () => {
+        if (!seciliArac) return;
 
-        listeKonteyner.appendChild(kart);
-    });
-
-    listeKonteyner.addEventListener("submit", async (e) => {
-        const form = e.target.closest(".mcp-arac-form");
-        if (!form) return;
-        e.preventDefault();
-
-        document.querySelectorAll(".mcp-arac-kart").forEach(k => k.classList.remove("aktif-kart"));
-        form.closest(".mcp-arac-kart").classList.add("aktif-kart");
-
-        const aracAdi = form.dataset.arac;
-        const argumanlar = {};
-
-        form.querySelectorAll(".mcp-param-input").forEach((inp) => {
-            const hamDeger = inp.value.trim();
-            if (hamDeger === "") return;
-            argumanlar[inp.dataset.alan] = (inp.dataset.tip === "integer" || inp.dataset.tip === "number")
-                ? Number(hamDeger)
-                : hamDeger;
+        const args = {};
+        document.querySelectorAll("#mcp-parametre-formu .mcp-input").forEach(inp => {
+            const ham = inp.value.trim();
+            if (ham === "") return;
+            const tip = inp.dataset.type;
+            if (tip === "integer") args[inp.dataset.key] = parseInt(ham, 10);
+            else if (tip === "number") args[inp.dataset.key] = parseFloat(ham);
+            else args[inp.dataset.key] = ham;
         });
 
         const rpcIstek = {
             jsonrpc: "2.0",
-            id: cagriSayaci++,
+            id: istekSayaci++,
             method: "tools/call",
-            params: { name: aracAdi, arguments: argumanlar }
+            params: {
+                name: seciliArac.name,
+                arguments: args
+            }
         };
 
-        document.getElementById("rpc-istek-kodu").textContent = JSON.stringify(rpcIstek, null, 2);
-        document.getElementById("secili-arac-baslik").textContent = `${ARAC_VITRIN[aracAdi]?.baslik ?? aracAdi} (${aracAdi})`;
-
-        const buton = form.querySelector("button[type='submit']");
-        buton.disabled = true;
+        document.getElementById("rpc-istek-kutu").textContent = JSON.stringify(rpcIstek, null, 2);
+        document.getElementById("cagri-durum-metni").textContent = "Çalıştırılıyor...";
 
         const baslangic = performance.now();
         try {
             const yanit = await fetch("/mcp", {
                 method: "POST",
+                credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(rpcIstek)
             });
-
             const sureMs = Math.round(performance.now() - baslangic);
             const veri = await yanit.json();
 
-            const sureRozet = document.getElementById("cagri-sure-rozeti");
-            sureRozet.textContent = `${sureMs} ms`;
-            sureRozet.classList.remove("d-none");
+            document.getElementById("rpc-yanit-kutu").textContent = JSON.stringify(veri, null, 2);
+            document.getElementById("sonuc-sure-rozet").textContent = `HTTP ${yanit.status} • ${sureMs} ms`;
+            document.getElementById("cagri-durum-metni").textContent = "";
 
-            document.getElementById("rpc-durum-kodu").textContent = `HTTP ${yanit.status}`;
-            document.getElementById("rpc-yanit-kodu").textContent = JSON.stringify(veri, null, 2);
-
-            const gorselAlan = document.getElementById("gorsel-sonuc-alani");
-            gorselAlan.classList.remove("text-center", "py-5");
-
+            const sonucAlani = document.getElementById("mcp-gorsel-sonuc");
             if (veri.error) {
-                gorselAlan.innerHTML = `<div class="alert alert-danger mb-0"><strong>MCP Hatası (${veri.error.code}):</strong> ${escapeHtml(veri.error.message)}</div>`;
+                sonucAlani.innerHTML = `<div class="alert alert-danger mb-0"><strong>JSON-RPC Hatası (${veri.error.code}):</strong> ${escapeHtml(veri.error.message)}</div>`;
+                return;
+            }
+
+            const icerik = veri.result?.structuredContent ?? {};
+            const ozelRenderer = GORSEL_RENDERER[seciliArac.name];
+            if (ozelRenderer) {
+                sonucAlani.innerHTML = ozelRenderer(icerik);
             } else {
-                const icerik = veri.result?.structuredContent ?? {};
-                const renderer = GORSEL_RENDERER[aracAdi];
-                gorselAlan.innerHTML = renderer
-                    ? renderer(icerik)
-                    : `<pre class="mcp-kod-kutusu mb-0">${escapeHtml(JSON.stringify(icerik, null, 2))}</pre>`;
+                sonucAlani.innerHTML = `<pre class="rpc-kod-kutusu mb-0">${escapeHtml(JSON.stringify(icerik, null, 2))}</pre>`;
             }
         } catch (err) {
-            document.getElementById("gorsel-sonuc-alani").innerHTML =
-                `<div class="alert alert-danger mb-0">Sunucuya bağlanılamadı: ${escapeHtml(err.message)}</div>`;
-        } finally {
-            buton.disabled = false;
+            document.getElementById("cagri-durum-metni").textContent = "Bağlantı hatası.";
+            document.getElementById("mcp-gorsel-sonuc").innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(err.message)}</div>`;
         }
+    };
+
+    document.getElementById("mcp-arac-listesi").addEventListener("click", (e) => {
+        const kart = e.target.closest(".mcp-arac-kart");
+        if (!kart) return;
+        const bulunan = araclar.find(a => a.name === kart.dataset.arac);
+        if (bulunan) formOlustur(bulunan);
     });
+
+    document.getElementById("btn-arac-calistir").addEventListener("click", araciCalistir);
+
+    (async () => {
+        try {
+            const res = await fetch("/mcp", { credentials: "same-origin" });
+            const data = await res.json();
+            araclar = data?.araclar?.tools ?? [];
+            if (araclar.length > 0) {
+                formOlustur(araclar[0]);
+            }
+        } catch (err) {
+            document.getElementById("mcp-arac-listesi").innerHTML =
+                `<div class="alert alert-danger small mb-0">MCP araçları yüklenemedi: ${escapeHtml(err.message)}</div>`;
+        }
+    })();
 })();
 </script>
 }

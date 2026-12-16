@@ -203,6 +203,115 @@ namespace VeterinerKlinikSistemi.Services
                 .ToList();
         }
 
+        public async Task<IReadOnlyList<HekimGunlukMusaitlikBilgisi>> GunlukHekimMusaitlikleriniGetirAsync(
+            DateTime tarih,
+            int? hizmetId = null,
+            string? uzmanlikFiltresi = null,
+            int? sureDakika = null,
+            CancellationToken ct = default)
+        {
+            DateTime gun = tarih.Date;
+            if (gun < DateTime.Today)
+                return [];
+
+            int periyotDakika = 30;
+            if (hizmetId is > 0)
+            {
+                int? hizmetSuresi = await db.Hizmetler
+                    .AsNoTracking()
+                    .Where(h => h.Id == hizmetId.Value && h.SureDakika > 0)
+                    .Select(h => (int?)h.SureDakika)
+                    .FirstOrDefaultAsync(ct);
+
+                if (hizmetSuresi is null)
+                    return [];
+
+                periyotDakika = hizmetSuresi.Value;
+            }
+            else if (sureDakika is > 0)
+            {
+                periyotDakika = Math.Clamp(sureDakika.Value, 10, 260);
+            }
+
+            IQueryable<Veteriner> hekimSorgu = db.Veterinerler
+                .AsNoTracking()
+                .Where(v => v.AktifMi);
+
+            if (hizmetId is > 0)
+                hekimSorgu = hekimSorgu.Where(v => v.VeterinerHizmetleri.Any(vh => vh.HizmetId == hizmetId.Value));
+
+            if (!string.IsNullOrWhiteSpace(uzmanlikFiltresi))
+            {
+                string uzmanlik = uzmanlikFiltresi.Trim();
+                hekimSorgu = hekimSorgu.Where(v => v.UzmanlikAlani.Contains(uzmanlik));
+            }
+
+            var hekimler = await hekimSorgu
+                .OrderBy(v => v.AdSoyad)
+                .Select(v => new { v.Id, v.AdSoyad, v.UzmanlikAlani })
+                .ToListAsync(ct);
+
+            if (hekimler.Count == 0)
+                return [];
+
+            int[] hekimIdleri = [.. hekimler.Select(h => h.Id)];
+            DateTime gunBit = gun.AddDays(1);
+
+            var vardiyalar = await db.Musaitlikler
+                .AsNoTracking()
+                .Where(m => hekimIdleri.Contains(m.VeterinerId) && m.Gun == gun.DayOfWeek)
+                .OrderBy(m => m.BaslangicSaati)
+                .ToListAsync(ct);
+
+            var doluRandevular = await db.Randevular
+                .AsNoTracking()
+                .Where(r => hekimIdleri.Contains(r.VeterinerId)
+                            && r.Durum != RandevuDurumu.Reddedildi
+                            && r.RandevuTarihi < gunBit
+                            && r.BitisTarihi > gun)
+                .Select(r => new { r.VeterinerId, r.RandevuTarihi, r.BitisTarihi })
+                .ToListAsync(ct);
+
+            var periyot = TimeSpan.FromMinutes(periyotDakika);
+            DateTime minimumBaslangic = DateTime.Now.AddMinutes(15);
+
+            return hekimler.Select(hekim =>
+            {
+                var hekimVardiyalari = vardiyalar
+                    .Where(v => v.VeterinerId == hekim.Id)
+                    .ToList();
+
+                var hekimDolu = doluRandevular
+                    .Where(r => r.VeterinerId == hekim.Id)
+                    .ToList();
+
+                var uygunSlotlar = hekimVardiyalari
+                    .SelectMany(v => VardiyaSlotlariUret(v.BaslangicSaati, v.BitisSaati, periyot))
+                    .Where(slot =>
+                    {
+                        DateTime adayBas = gun.Add(slot.Baslangic);
+                        DateTime adayBit = gun.Add(slot.Bitis);
+                        return adayBas > minimumBaslangic
+                               && !hekimDolu.Any(d => AraliklarKesisiyorMu(adayBas, adayBit, d.RandevuTarihi, d.BitisTarihi));
+                    })
+                    .Select(s => $"{s.Baslangic:hh\\:mm} - {s.Bitis:hh\\:mm}")
+                    .ToList();
+
+                var vardiyaEtiketleri = hekimVardiyalari
+                    .Select(v => $"{v.BaslangicSaati:hh\\:mm} - {v.BitisSaati:hh\\:mm}")
+                    .ToList();
+
+                return new HekimGunlukMusaitlikBilgisi(
+                    hekim.Id,
+                    hekim.AdSoyad,
+                    hekim.UzmanlikAlani,
+                    vardiyaEtiketleri,
+                    hekimDolu.Count,
+                    uygunSlotlar.Count > 0,
+                    uygunSlotlar);
+            }).ToList();
+        }
+
         public async Task<IslemSonucu> RandevuOlusturAsync(
             string sahipId,
             RandevuOlusturViewModel model,
@@ -211,49 +320,126 @@ namespace VeterinerKlinikSistemi.Services
             if (!TimeSpan.TryParse(model.SecilenSaat, out var baslangicSaati))
                 return IslemSonucu.Hata("Geçersiz randevu saati seçildi.");
 
-            bool hayvanDogrulandi = await db.Hayvanlar
-                .AnyAsync(h => h.Id == model.HayvanId && h.SahipId == sahipId, ct);
+            var sonuc = await OrtakRandevuOlusturAsync(
+                new OturumBaglami(sahipId, AdminMi: false, VeterinerMi: false),
+                new OrtakRandevuTalebi(
+                    model.HayvanId,
+                    model.VeterinerId,
+                    model.HizmetId,
+                    model.Tarih,
+                    baslangicSaati,
+                    model.Sikayet),
+                ct);
 
-            if (!hayvanDogrulandi)
-                return IslemSonucu.Hata("Seçilen evcil hayvan hesabınıza kayıtlı değil.");
+            return sonuc.Basarili ? IslemSonucu.Tamam() : IslemSonucu.Hata(sonuc.Mesaj);
+        }
 
-            var guncelSlotlar = await BosSlotlariHesaplaAsync(
-                new SlotSorgusu(model.VeterinerId, model.HizmetId, model.Tarih), ct);
+        public async Task<OrtakRandevuSonucu> OrtakRandevuOlusturAsync(
+            OturumBaglami oturum,
+            OrtakRandevuTalebi talep,
+            CancellationToken ct = default)
+        {
+            var hayvan = await db.Hayvanlar
+                .AsNoTracking()
+                .FirstOrDefaultAsync(h => h.Id == talep.HayvanId, ct);
 
-            if (!guncelSlotlar.Any(s => s.Baslangic == baslangicSaati))
-                return IslemSonucu.Hata("Seçilen saat dilimi doldu veya hekimin çalışma saatleri dışında.");
+            if (hayvan is null)
+                return new OrtakRandevuSonucu(false, "Belirtilen ID numarasına sahip evcil hayvan bulunamadı.");
 
-            var hizmet = await db.Hizmetler.FindAsync([model.HizmetId], ct);
+            if (!oturum.AdminMi && !oturum.VeterinerMi && hayvan.SahipId != oturum.KullaniciId)
+                return new OrtakRandevuSonucu(false, "Yetki hatası: Yalnızca kendi hesabınıza kayıtlı evcil hayvanlar için randevu oluşturabilirsiniz.");
+
+            var veteriner = await db.Veterinerler
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id == talep.VeterinerId && v.AktifMi, ct);
+
+            if (veteriner is null)
+                return new OrtakRandevuSonucu(false, "Seçilen veteriner hekim bulunamadı veya şu anda aktif değil.");
+
+            var hizmet = await db.Hizmetler
+                .AsNoTracking()
+                .FirstOrDefaultAsync(h => h.Id == talep.HizmetId && h.SureDakika > 0, ct);
+
             if (hizmet is null)
-                return IslemSonucu.Hata("Seçilen hizmet bulunamadı.");
+                return new OrtakRandevuSonucu(false, "Seçilen hizmet kaydı bulunamadı.");
 
-            DateTime baslangic = model.Tarih.Date.Add(baslangicSaati);
+            bool hizmetYetkisiVar = await db.VeterinerHizmetler
+                .AsNoTracking()
+                .AnyAsync(vh => vh.VeterinerId == talep.VeterinerId && vh.HizmetId == talep.HizmetId, ct);
+
+            if (!hizmetYetkisiVar)
+                return new OrtakRandevuSonucu(false, $"Hizmet uyumsuzluğu: {veteriner.AdSoyad} '{hizmet.HizmetAdi}' hizmetini vermemektedir.");
+
+            DateTime baslangic = talep.Tarih.Date.Add(talep.BaslangicSaati);
             DateTime bitis = baslangic.AddMinutes(hizmet.SureDakika);
 
-            bool cakisiyorMu = await db.Randevular.AnyAsync(r =>
-                r.VeterinerId == model.VeterinerId &&
-                r.Durum != RandevuDurumu.Reddedildi &&
-                baslangic < r.BitisTarihi &&
-                r.RandevuTarihi < bitis, ct);
+            if (baslangic <= DateTime.Now.AddMinutes(15))
+                return new OrtakRandevuSonucu(false, "Geçmiş bir tarihe veya en az 15 dakika sonrasından daha yakın bir saate randevu oluşturulamaz.");
 
-            if (cakisiyorMu)
-                return IslemSonucu.Hata("Bu saat aralığında hekimin başka bir randevusu bulunuyor.");
+            var gunVardiyalari = await db.Musaitlikler
+                .AsNoTracking()
+                .Where(m => m.VeterinerId == talep.VeterinerId && m.Gun == talep.Tarih.DayOfWeek)
+                .OrderBy(m => m.BaslangicSaati)
+                .ToListAsync(ct);
 
-            db.Randevular.Add(new Randevu
+            if (gunVardiyalari.Count == 0)
+                return new OrtakRandevuSonucu(false, $"Çalışma takvimi uyumsuzluğu: {veteriner.AdSoyad}, {talep.Tarih:yyyy-MM-dd} tarihinde ({talep.Tarih.DayOfWeek}) çalışmamaktadır.");
+
+            TimeSpan bitisSaati = bitis.TimeOfDay == TimeSpan.Zero ? TimeSpan.FromHours(24) : bitis.TimeOfDay;
+            bool vardiyaIcindeMi = gunVardiyalari.Any(v =>
+                talep.BaslangicSaati >= v.BaslangicSaati && bitisSaati <= v.BitisSaati);
+
+            if (!vardiyaIcindeMi)
             {
-                HayvanId = model.HayvanId,
-                VeterinerId = model.VeterinerId,
-                HizmetId = model.HizmetId,
+                string tanimliSaatler = string.Join(", ", gunVardiyalari.Select(v => $"{v.BaslangicSaati:hh\\:mm}-{v.BitisSaati:hh\\:mm}"));
+                return new OrtakRandevuSonucu(
+                    false,
+                    $"Mesai dışı talep: Seçilen {baslangic:HH:mm}-{bitis:HH:mm} aralığı ({hizmet.SureDakika} dk), hekimin tanımlı çalışma saatleri ({tanimliSaatler}) dışındadır.");
+            }
+
+            var cakisanRandevu = await db.Randevular
+                .AsNoTracking()
+                .Where(r => r.VeterinerId == talep.VeterinerId
+                            && r.Durum != RandevuDurumu.Reddedildi
+                            && baslangic < r.BitisTarihi
+                            && r.RandevuTarihi < bitis)
+                .OrderBy(r => r.RandevuTarihi)
+                .FirstOrDefaultAsync(ct);
+
+            if (cakisanRandevu is not null)
+            {
+                return new OrtakRandevuSonucu(
+                    false,
+                    $"Randevu çakışması: {veteriner.AdSoyad} için {cakisanRandevu.RandevuTarihi:HH:mm} - {cakisanRandevu.BitisTarihi:HH:mm} saatleri arasında mevcut bir randevu bulunuyor ({hizmet.HizmetAdi} süresi: {hizmet.SureDakika} dk).");
+            }
+
+            var yeniRandevu = new Randevu
+            {
+                HayvanId = talep.HayvanId,
+                VeterinerId = talep.VeterinerId,
+                HizmetId = talep.HizmetId,
                 RandevuTarihi = baslangic,
                 BitisTarihi = bitis,
                 SureDakika = hizmet.SureDakika,
                 ToplamUcret = hizmet.Ucret,
                 Durum = RandevuDurumu.Bekliyor,
-                Sikayet = model.Sikayet?.Trim()
-            });
+                Sikayet = talep.Sikayet?.Trim()
+            };
 
+            db.Randevular.Add(yeniRandevu);
             await db.SaveChangesAsync(ct);
-            return IslemSonucu.Tamam();
+
+            return new OrtakRandevuSonucu(
+                true,
+                $"Randevu '{RandevuDurumu.Bekliyor}' durumunda başarıyla oluşturuldu.",
+                yeniRandevu.Id,
+                hayvan.Ad,
+                veteriner.AdSoyad,
+                hizmet.HizmetAdi,
+                baslangic,
+                bitis,
+                hizmet.Ucret,
+                RandevuDurumu.Bekliyor.ToString());
         }
 
         public async Task<IslemSonucu> DurumGuncelleAsync(
