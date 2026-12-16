@@ -1,0 +1,345 @@
+@{
+    ViewData["Title"] = "Klinik Analitik & REST API Panosu";
+    string aktifSekme = (ViewData["AktifSekme"] as string ?? "analitik").ToLowerInvariant();
+}
+
+<style>
+    .analitik-banner {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, #115e59 100%);
+        border-radius: 1rem;
+        color: #f8fafc;
+        padding: 1.5rem 1.75rem;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+    }
+    .analitik-tab-btn {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #334155;
+        border-radius: 0.75rem;
+        padding: 0.55rem 1rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        transition: all 0.15s ease;
+    }
+    .analitik-tab-btn:hover {
+        border-color: #0d9488;
+        color: #0f766e;
+    }
+    .analitik-tab-btn.active {
+        background: #0f766e;
+        border-color: #0f766e;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+    }
+    .kpi-kart {
+        border: 1px solid #e2e8f0;
+        border-radius: 0.9rem;
+        background: #ffffff;
+        padding: 1.15rem 1.25rem;
+        height: 100%;
+    }
+    .api-ham-kutu {
+        background: #0b1120;
+        color: #e2e8f0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        border-radius: 0.8rem;
+        padding: 1.1rem;
+        max-height: 460px;
+        overflow: auto;
+        white-space: pre-wrap;
+    }
+</style>
+
+<div class="container-fluid px-0">
+    <!-- Üst Başlık -->
+    <div class="analitik-banner mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-info-subtle text-info-emphasis">ASP.NET Minimal API</span>
+                    <span class="badge bg-success-subtle text-success-emphasis">EF Core LINQ Projeksiyonu</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis">İçerik Pazarlığı (HTML / JSON)</span>
+                </div>
+                <h1 class="h4 fw-bold mb-1">Şefkat Vet • Klinik Analitik &amp; Canlı Veri Panosu</h1>
+                <p class="mb-0 text-white-50 small">
+                    REST API v1 uç noktalarından (<code>/api/v1/klinik/...</code>) gerçek zamanlı beslenen klinik özet, hasta, aşı ve randevu görünümü.
+                </p>
+            </div>
+            <div class="text-md-end">
+                <div class="small text-white-50">Aktif Uç Nokta</div>
+                <code id="aktif-endpoint-etiket" class="text-info fs-6">/api/v1/klinik/@aktifSekme</code>
+                <div class="mt-1">
+                    <span id="api-sure-rozeti" class="badge bg-light text-dark">Hazırlanıyor...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Uç Nokta Seçici Sekmeler & Görünüm Modu -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex flex-wrap gap-2" id="uc-nokta-sekmeleri">
+            <button type="button" class="analitik-tab-btn" data-sekme="analitik">
+                <i class="bi bi-pie-chart-fill me-1"></i>Klinik Analitik
+            </button>
+            <button type="button" class="analitik-tab-btn" data-sekme="hastalar">
+                <i class="bi bi-heart-pulse-fill me-1"></i>Hastalar DTO
+            </button>
+            <button type="button" class="analitik-tab-btn" data-sekme="asilar">
+                <i class="bi bi-shield-fill-check me-1"></i>Aşı Kayıtları DTO
+            </button>
+            <button type="button" class="analitik-tab-btn" data-sekme="randevular">
+                <i class="bi bi-calendar2-check-fill me-1"></i>Randevular DTO
+            </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" id="btn-yenile" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-clockwise me-1"></i>Yenile
+            </button>
+            <ul class="nav nav-pills nav-sm" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#gorunum-pano" type="button">
+                        <i class="bi bi-grid-1x2 me-1"></i>Görsel Pano
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 px-3 small" data-bs-toggle="pill" data-bs-target="#gorunum-json" type="button">
+                        <i class="bi bi-filetype-json me-1"></i>Ham REST JSON
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- İçerik Alanı -->
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="gorunum-pano">
+            <div id="pano-icerik-alani">
+                <div class="text-center py-5 text-muted">
+                    <div class="spinner-border text-teal mb-2" role="status"></div>
+                    <div>Klinik verileri yükleniyor...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="gorunum-json">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small">HTTP GET <span id="json-url-baslik" class="text-primary font-monospace"></span></span>
+                    <span class="badge bg-success-subtle text-success-emphasis">Accept: application/json</span>
+                </div>
+                <div class="card-body p-4">
+                    <pre id="ham-json-alani" class="api-ham-kutu mb-0">{}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    let mevcutSekme = "@Html.Raw(aktifSekme)";
+
+    const ETIKET_SOZLUGU = {
+        toplamHasta: "Toplam Hasta",
+        toplamRandevu: "Toplam Randevu",
+        bekleyenRandevu: "Bekleyen Randevu",
+        tamamlananRandevu: "Tamamlanan Randevu",
+        bugunkuRandevu: "Bugünkü Randevu",
+        bugunkuRandevuSayisi: "Bugünkü Randevu",
+        toplamAsi: "Toplam Aşı Kaydı",
+        gecikmisAsi: "Gecikmiş Aşı",
+        gecikmisAsiSayisi: "Gecikmiş Aşı",
+        yaklasanAsi: "Yaklaşan Aşı",
+        yaklasanAsiSayisi: "Yaklaşan Aşı",
+        aktifVeteriner: "Aktif Hekim",
+        aktifHekimSayisi: "Aktif Hekim",
+        ad: "Ad",
+        tur: "Tür",
+        irk: "Irk",
+        kilo: "Kilo (kg)",
+        sahip: "Hasta Sahibi",
+        sahipAdSoyad: "Hasta Sahibi",
+        asiAdi: "Aşı Adı",
+        hayvanAdi: "Hasta Adı",
+        yapildigiTarih: "Yapıldığı Tarih",
+        sonrakiDozTarihi: "Sonraki Doz",
+        veterinerAdi: "Veteriner Hekim",
+        adSoyad: "Hekim Ad Soyad",
+        uzmanlikAlani: "Uzmanlık Alanı",
+        randevuTarihi: "Randevu Tarihi",
+        durum: "Durum",
+        hizmetAdi: "Hizmet",
+        hastaSayisi: "Hasta Sayısı",
+        ortalamaKilo: "Ort. Kilo (kg)",
+        ortalamaKiloKg: "Ort. Kilo (kg)",
+        aktifRandevu: "Aktif Randevu",
+        tamamlanan: "Tamamlanan"
+    };
+
+    const escapeHtml = (val) => String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    const baslikFormatla = (anahtar) => {
+        if (ETIKET_SOZLUGU[anahtar]) return ETIKET_SOZLUGU[anahtar];
+        return anahtar
+            .replace(/([A-Z])/g, " $1")
+            .replace(/^./, s => s.toUpperCase())
+            .trim();
+    };
+
+    const hucreFormatla = (anahtar, deger) => {
+        if (deger === null || deger === undefined || deger === "") return `<span class="text-muted">-</span>`;
+        if (typeof deger === "boolean") {
+            return deger
+                ? `<span class="badge bg-success-subtle text-success-emphasis">Evet</span>`
+                : `<span class="badge bg-secondary-subtle text-secondary">Hayır</span>`;
+        }
+        if (typeof deger === "string" && /^\d{4}-\d{2}-\d{2}T/.test(deger)) {
+            return escapeHtml(deger.replace("T", " ").slice(0, 16));
+        }
+        if (anahtar.toLowerCase().includes("durum")) {
+            return `<span class="badge bg-info-subtle text-info-emphasis">${escapeHtml(deger)}</span>`;
+        }
+        return escapeHtml(deger);
+    };
+
+    const tabloOlustur = (liste, baslik) => {
+        if (!Array.isArray(liste) || liste.length === 0) {
+            return `<div class="alert alert-light border text-muted mb-0">Bu kategoride gösterilecek kayıt bulunamadı.</div>`;
+        }
+
+        const kolonlar = Object.keys(liste[0]).filter(k => typeof liste[0][k] !== "object" || liste[0][k] === null);
+
+        return `
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+                    <h2 class="h6 fw-bold mb-0">${escapeHtml(baslik)}</h2>
+                    <span class="badge bg-dark">${liste.length} Kayıt</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                ${kolonlar.map(k => `<th class="small text-uppercase text-muted">${escapeHtml(baslikFormatla(k))}</th>`).join("")}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${liste.map(satir => `
+                                <tr>
+                                    ${kolonlar.map(k => `<td>${hucreFormatla(k, satir[k])}</td>`).join("")}
+                                </tr>`).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+    };
+
+    const analitikRenderla = (veri) => {
+        const kpiKartlari = [];
+        const altListeler = [];
+
+        const nesneTara = (obj) => {
+            Object.entries(obj ?? {}).forEach(([k, v]) => {
+                if (typeof v === "number") {
+                    kpiKartlari.push({ etiket: baslikFormatla(k), deger: v, anahtar: k });
+                } else if (Array.isArray(v)) {
+                    altListeler.push({ baslik: baslikFormatla(k), liste: v });
+                } else if (v && typeof v === "object") {
+                    nesneTara(v);
+                }
+            });
+        };
+
+        nesneTara(veri);
+
+        const renkler = [
+            "bg-primary-subtle text-primary-emphasis",
+            "bg-success-subtle text-success-emphasis",
+            "bg-warning-subtle text-warning-emphasis",
+            "bg-danger-subtle text-danger-emphasis",
+            "bg-info-subtle text-info-emphasis",
+            "bg-secondary-subtle text-secondary-emphasis"
+        ];
+
+        const kpiHtml = kpiKartlari.length > 0 ? `
+            <div class="row g-3 mb-4">
+                ${kpiKartlari.map((k, idx) => `
+                    <div class="col-6 col-md-4 col-xl-3">
+                        <div class="kpi-kart shadow-sm">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small text-muted fw-semibold">${escapeHtml(k.etiket)}</span>
+                                <span class="badge ${renkler[idx % renkler.length]}"><i class="bi bi-activity"></i></span>
+                            </div>
+                            <div class="h3 fw-bold mb-0">${k.deger}</div>
+                        </div>
+                    </div>`).join("")}
+            </div>` : "";
+
+        const listeHtml = altListeler.map(b => tabloOlustur(b.liste, b.baslik)).join("");
+
+        return kpiHtml + (listeHtml || `<div class="alert alert-info">Analitik özeti yüklendi.</div>`);
+    };
+
+    const veriYukle = async (sekme) => {
+        mevcutSekme = sekme;
+        const url = `/api/v1/klinik/${encodeURIComponent(sekme)}`;
+
+        document.querySelectorAll("#uc-nokta-sekmeleri .analitik-tab-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.sekme === sekme);
+        });
+
+        document.getElementById("aktif-endpoint-etiket").textContent = url;
+        document.getElementById("json-url-baslik").textContent = url;
+
+        const pano = document.getElementById("pano-icerik-alani");
+        const baslangic = performance.now();
+
+        try {
+            const yanit = await fetch(url, {
+                headers: { "Accept": "application/json" }
+            });
+            const sureMs = Math.round(performance.now() - baslangic);
+            const veri = await yanit.json();
+
+            document.getElementById("api-sure-rozeti").textContent = `HTTP ${yanit.status} • ${sureMs} ms`;
+            document.getElementById("ham-json-alani").textContent = JSON.stringify(veri, null, 2);
+
+            if (!yanit.ok) {
+                pano.innerHTML = `<div class="alert alert-danger">API isteği başarısız oldu (HTTP ${yanit.status}).</div>`;
+                return;
+            }
+
+            if (Array.isArray(veri)) {
+                pano.innerHTML = tabloOlustur(veri, `${baslikFormatla(sekme)} Listesi`);
+            } else if (Array.isArray(veri?.items)) {
+                pano.innerHTML = tabloOlustur(veri.items, `${baslikFormatla(sekme)} Listesi`);
+            } else if (Array.isArray(veri?.kayitlar)) {
+                pano.innerHTML = tabloOlustur(veri.kayitlar, `${baslikFormatla(sekme)} Listesi`);
+            } else {
+                pano.innerHTML = analitikRenderla(veri);
+            }
+        } catch (err) {
+            pano.innerHTML = `<div class="alert alert-danger">Veri alınırken bağlantı hatası oluştu: ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    document.getElementById("uc-nokta-sekmeleri").addEventListener("click", (e) => {
+        const btn = e.target.closest(".analitik-tab-btn");
+        if (!btn) return;
+        const yeniSekme = btn.dataset.sekme;
+        history.replaceState(null, "", `/KlinikAnalitik?sekme=${encodeURIComponent(yeniSekme)}`);
+        veriYukle(yeniSekme);
+    });
+
+    document.getElementById("btn-yenile").addEventListener("click", () => veriYukle(mevcutSekme));
+
+    veriYukle(mevcutSekme);
+})();
+</script>
+}

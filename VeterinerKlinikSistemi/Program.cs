@@ -5,13 +5,21 @@ using VeterinerKlinikSistemi.Entities;
 using VeterinerKlinikSistemi.Services;
 using VeterinerKlinikSistemi.Settings;
 using VeterinerKlinikSistemi.Endpoints;
+using VeterinerKlinikSistemi.Mcp;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (args.Contains("--mcp-stdio"))
+{
+    builder.Logging.ClearProviders();
+}
+
 builder.Services.Configure<KlinikAyarlari>(
     builder.Configuration.GetSection(KlinikAyarlari.BolumAdi));
+
+   builder.Services.AddKlinikMcpSunucusu(); 
 
 builder.Services.AddDbContext<VetKlinikDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -67,6 +75,28 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsGet(context.Request.Method)
+        && context.Request.Path.StartsWithSegments("/api/v1/klinik", out PathString kalanYol)
+        && context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase))
+    {
+        string sekme = kalanYol.Value?.Trim('/') is { Length: > 0 } parca ? parca : "analitik";
+        context.Response.Redirect($"/KlinikAnalitik?sekme={Uri.EscapeDataString(sekme)}");
+        return;
+    }
+
+    await next();
+});
+
 app.MapKlinikRestApi();
+
+app.MapKlinikMcpSunucusu();
+
+if (args.Contains("--mcp-stdio"))
+{
+    await app.CalistirStdioMcpSunucusuAsync();
+    return;
+}
 
 app.Run();

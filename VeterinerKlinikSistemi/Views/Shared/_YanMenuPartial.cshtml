@@ -3,14 +3,16 @@
     bool adminMi = User.IsInRole("Admin");
     bool veterinerMi = User.IsInRole("Veteriner");
     bool personelMi = adminMi || veterinerMi;
-
-    var ogeler = new List<(string Controller, string Action, string? Filtre, string Ikon, string Baslik, string? Rozet)>
+    
+var ogeler = new List<(string Controller, string Action, string? Filtre, string Ikon, string Baslik, string? Rozet)>
     {
         ("Home", "Index", null, "bi-house-heart", "Genel Bakış", null),
+        ("KlinikAnalitik", "Index", null, "bi-graph-up-arrow", "Klinik Analitik & API", "REST v1"),
         ("Randevu", "Index", null, "bi-calendar2-check", "Randevu & Takvim", null),
         ("Hayvan", "Index", null, "bi-heart-pulse", personelMi ? "Hasta Kartları" : "Evcil Hayvanlarım", null),
         ("Asi", "Index", null, "bi-shield-plus", "Aşı Takvimi & Kayıtlar", null),
         ("Randevu", "Index", "tamamlandi", "bi-capsule", "Tedavi & Muayene Notları", null),
+        ("McpKonsol", "Index", null, "bi-cpu", "AI & MCP Konsolu", "MCP 2.0"),
         ("", "", null, "bi-stars", "Egzotik & Özel Bakım", "Özel İklimlendirme")
     };
 
