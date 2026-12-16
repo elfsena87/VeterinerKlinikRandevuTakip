@@ -3,8 +3,8 @@
     bool adminMi = User.IsInRole("Admin");
     bool veterinerMi = User.IsInRole("Veteriner");
     bool personelMi = adminMi || veterinerMi;
-    
-var ogeler = new List<(string Controller, string Action, string? Filtre, string Ikon, string Baslik, string? Rozet)>
+
+    var ogeler = new List<(string Controller, string Action, string? Filtre, string Ikon, string Baslik, string? Rozet)>
     {
         ("Home", "Index", null, "bi-house-heart", "Genel Bakış", null),
         ("KlinikAnalitik", "Index", null, "bi-graph-up-arrow", "Klinik Analitik & API", "REST v1"),
@@ -12,14 +12,11 @@ var ogeler = new List<(string Controller, string Action, string? Filtre, string 
         ("Hayvan", "Index", null, "bi-heart-pulse", personelMi ? "Hasta Kartları" : "Evcil Hayvanlarım", null),
         ("Asi", "Index", null, "bi-shield-plus", "Aşı Takvimi & Kayıtlar", null),
         ("Randevu", "Index", "tamamlandi", "bi-capsule", "Tedavi & Muayene Notları", null),
-        ("McpKonsol", "Index", null, "bi-cpu", "AI & MCP Konsolu", "MCP 2.0"),
-        ("", "", null, "bi-stars", "Egzotik & Özel Bakım", "Özel İklimlendirme")
+        ("McpKonsol", "Index", null, "bi-cpu", "AI & MCP Konsolu", "MCP 2.0")
     };
 
     if (adminMi)
         ogeler.Add(("Yonetim", "Index", null, "bi-hospital", "Klinik & Hekim Yönetimi", null));
-
-    ogeler.Add(("", "", null, "bi-sliders", "Klinik Güvenlik & Ayarlar", null));
 
     string kullaniciAdi = User.Identity?.Name ?? "Ziyaretçi";
     string basHarf = kullaniciAdi.Length > 0 ? kullaniciAdi[..1].ToUpperInvariant() : "Ş";
@@ -40,24 +37,14 @@ var ogeler = new List<(string Controller, string Action, string? Filtre, string 
     <ul class="vet-nav-list">
         @foreach (var oge in ogeler)
         {
-            bool aktif = oge.Controller.Length > 0
-                && string.Equals(aktifController, oge.Controller, StringComparison.OrdinalIgnoreCase)
+            bool aktif = string.Equals(aktifController, oge.Controller, StringComparison.OrdinalIgnoreCase)
                 && oge.Filtre is null;
             string linkCss = aktif ? "vet-nav-link active" : "vet-nav-link";
 
             <li>
-                @if (oge.Controller.Length == 0)
-                {
-                    <a class="vet-nav-link" href="#">
-                        <i class="bi @oge.Ikon"></i> @oge.Baslik
-                    </a>
-                }
-                else
-                {
-                    <a asp-controller="@oge.Controller" asp-action="@oge.Action" asp-route-filtre="@oge.Filtre" class="@linkCss">
-                        <i class="bi @oge.Ikon"></i> @oge.Baslik
-                    </a>
-                }
+                <a asp-controller="@oge.Controller" asp-action="@oge.Action" asp-route-filtre="@oge.Filtre" class="@linkCss">
+                    <i class="bi @oge.Ikon"></i> @oge.Baslik
+                </a>
 
                 @if (oge.Rozet is not null)
                 {
