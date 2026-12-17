@@ -1,10 +1,8 @@
 # Şefkat Vet — Veteriner Klinik Randevu ve Takip Sistemi
 
-# Şefkat Vet — Veteriner Klinik Randevu ve Takip Sistemi
-
-* **Öğrenci Numarası / Adı Soyadı:** b241210078 — Elif Sena Sönmez
-* **Ders Grubu:** 1-A
-* **GitHub Bağlantısı:** https://github.com/elfsena87/VeterinerKlinikRandevuTakip
+- **Öğrenci Numarası / Adı Soyadı:** b241210078 — Elif Sena Sönmez
+- **Ders Grubu:** 1-A
+- **GitHub Bağlantısı:** https://github.com/elfsena87/VeterinerKlinikRandevuTakip
 
 **Kullandığım Teknolojiler:** .NET 10, ASP.NET Core MVC, Entity Framework Core (Code First), PostgreSQL, ASP.NET Core Identity, Bootstrap 5, REST API v1, Model Context Protocol (MCP / JSON-RPC 2.0)
 
@@ -16,9 +14,9 @@
 
 Projeyi geliştirirken en çok dikkat ettiğim konu **iş kurallarının tek bir yerde toplanması** oldu. Uygulamada üç farklı giriş noktası var: klasik **MVC web sayfaları**, dış sistemler için **REST API v1** ve yapay zekâ entegrasyonu için **MCP sunucusu**. Çakışma kontrolü veya vardiya hesabı gibi kuralları her katmanda ayrı ayrı yazmak yerine ortak servis katmanına taşıdım:
 
-* **`IRandevuServisi` / `RandevuServisi`:** Seçilen hizmetin süresine (`SureDakika`), hekimin o hizmeti verip vermediğine (`VeterinerHizmetler`), haftalık çalışma vardiyasına (`Musaitlikler`) ve mevcut randevularla çakışma durumuna bakan tüm mantığı burada topladım. MVC, REST API ve MCP araçları doğrudan bu servisi çağırıyor.
-* **`IHayvanServisi` / `HayvanServisi`:** Evcil hayvan kayıtlarının listelenmesi, sahiplik doğrulaması, fotoğraf yükleme ve güncelleme/silme işlemlerini yönetiyor.
-* **`IKlinikOturumSaglayici`:** Oturum açan kullanıcının kimliğini ve rolünü (`Admin`, `Veteriner`, `Uye`) hem servis katmanına hem de MCP araçlarına aktarmak için yazdığım yardımcı yapı.
+- **`IRandevuServisi` / `RandevuServisi`:** Seçilen hizmetin süresine (`SureDakika`), hekimin o hizmeti verip vermediğine (`VeterinerHizmetler`), haftalık çalışma vardiyasına (`Musaitlikler`) ve mevcut randevularla çakışma durumuna bakan tüm mantığı burada topladım. MVC, REST API ve MCP araçları doğrudan bu servisi çağırıyor.
+- **`IHayvanServisi` / `HayvanServisi`:** Evcil hayvan kayıtlarının listelenmesi, sahiplik doğrulaması, fotoğraf yükleme ve güncelleme/silme işlemlerini yönetiyor.
+- **`IKlinikOturumSaglayici`:** Oturum açan kullanıcının kimliğini ve rolünü (`Admin`, `Veteriner`, `Uye`) hem servis katmanına hem de MCP araçlarına aktarmak için yazdığım yardımcı yapı.
 
 ---
 
@@ -115,29 +113,29 @@ Sistemde **Admin**, **Veteriner** ve **Uye** olmak üzere üç farklı rol bulun
 | **Uye** | Sadece kendi adına kayıtlı evcil hayvanları görebilir/düzenleyebilir, uygun saatlerden randevu alabilir ve henüz onay bekleyen randevusunu iptal edebilir. |
 
 **Dikkat ettiğim güvenlik detayları:**
-* **IDOR Önlemi:** Bir üyenin adres çubuğundan `id` değiştirerek başka bir kullanıcının hayvanına veya randevusuna erişmesini engellemek için `HayvanController`, `RandevuController`, REST API ve MCP araçlarında kayıt sahipliğini (`SahipId` / `UserId`) sunucu tarafında kontrol ettim.
-* **Şifre ve Bağlantı Gizliliği:** PostgreSQL bağlantı dizesini ve şifremi repoya koymadım; geliştirme ortamında `dotnet user-secrets` üzerinden okutuyorum.
-* **CSRF ve Oturum Kontrolü:** Form gönderimlerinde `[ValidateAntiForgeryToken]`, giriş gerektiren sayfa ve endpoint'lerde `[Authorize]` ile `.RequireAuthorization()` kullandım.
+- **IDOR Önlemi:** Bir üyenin adres çubuğundan `id` değiştirerek başka bir kullanıcının hayvanına veya randevusuna erişmesini engellemek için `HayvanController`, `RandevuController`, REST API ve MCP araçlarında kayıt sahipliğini (`SahipId` / `UserId`) sunucu tarafında kontrol ettim.
+- **Şifre ve Bağlantı Gizliliği:** PostgreSQL bağlantı dizesini ve şifremi repoya koymadım; geliştirme ortamında `dotnet user-secrets` üzerinden okutuyorum.
+- **CSRF ve Oturum Kontrolü:** Form gönderimlerinde `[ValidateAntiForgeryToken]`, giriş gerektiren sayfa ve endpoint'lerde `[Authorize]` ile `.RequireAuthorization()` kullandım.
 
 ---
 
-## 4. Kurulum ve Çalıştırma Adımları
+## 4. Projeyi Kendi Bilgisayarınızda Nasıl Çalıştırırsınız?
 
-Projeyi kendi bilgisayarınızda çalıştırmak için **.NET 10 SDK** ve **PostgreSQL** kurulu olması yeterli.
+Projeyi kendi bilgisayarınızda ayağa kaldırmak için **.NET 10 SDK** ve **PostgreSQL** kurulu olması gerekiyor.
 
-1. **Projeyi klonlayın:**
+1. **Depoyu bilgisayarınıza çekin ve proje klasörüne girin:**
    ```bash
-   git clone <GITHUB_REPO_URL>
+   git clone [https://github.com/elfsena87/VeterinerKlinikRandevuTakip.git](https://github.com/elfsena87/VeterinerKlinikRandevuTakip.git)
    cd VeterinerKlinikRandevuTakip
    ```
 
-2. **PostgreSQL bağlantı bilgisini User Secrets ile ekleyin:**
+2. **Kendi PostgreSQL bağlantı bilginizi `User Secrets` ile tanımlayın:**
    ```bash
    dotnet user-secrets init --project VeterinerKlinikSistemi
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=VeterinerKlinikDb;Username=postgres;Password=YOUR_POSTGRES_PASSWORD" --project VeterinerKlinikSistemi
    ```
 
-3. **Veritabanını oluşturup uygulamayı ayağa kaldırın:**
+3. **Migration'ları uygulayıp uygulamayı başlatın:**
    ```bash
    dotnet ef database update --project VeterinerKlinikSistemi
    dotnet run --project VeterinerKlinikSistemi
@@ -145,9 +143,9 @@ Projeyi kendi bilgisayarınızda çalıştırmak için **.NET 10 SDK** ve **Post
 
 ### Hazır Test Hesapları (`DbSeeder`)
 Uygulama ilk çalıştığında roller ve örnek hesaplar otomatik olarak oluşturuluyor:
-* **Admin:** `b241210078@sakarya.edu.tr` — Şifre: `sau`
-* **Veteriner:** `dr.selen@sefkatvet.com` — Şifre: `123`
-* **Üye:** Kayıt ekranından (`/hesap/kayit`) yeni bir üye hesabı oluşturabilirsiniz.
+- **Admin:** `b241210078@sakarya.edu.tr` — Şifre: `sau`
+- **Veteriner:** `dr.selen@sefkatvet.com` — Şifre: `sau`
+- **Üye:** Kayıt ekranından (`/hesap/kayit`) yeni bir üye hesabı oluşturabilirsiniz.
 
 ---
 
@@ -184,9 +182,9 @@ REST API uç noktalarını Minimal API yapısıyla yazdım ve tamamını `.Requi
 
 Projede dış kütüphane kullanmadan, **MCP `2024-11-05`** protokolüne uygun kendi **JSON-RPC 2.0** sunucumu geliştirdim. Yazdığım `[KlinikMcpAraci]` ve `[AracParametre]` attribute'ları sayesinde araçların giriş şemaları (JSON Schema) çalışma zamanında C# Reflection ile otomatik çıkarılıyor.
 
-* **HTTP Üzerinden Kullanım:** `GET /mcp` (araç listesi) ve `POST /mcp` (`initialize`, `ping`, `tools/list`, `tools/call`)
-* **STDIO Üzerinden Kullanım:** `dotnet run --project VeterinerKlinikSistemi -- --mcp-stdio`
-* **Canlı Test Ekranı:** Uygulama içindeki `/McpKonsol` sayfasından araçları form doldurarak test edebilirsiniz.
+- **HTTP Üzerinden Kullanım:** `GET /mcp` (araç listesi) ve `POST /mcp` (`initialize`, `ping`, `tools/list`, `tools/call`)
+- **STDIO Üzerinden Kullanım:** `dotnet run --project VeterinerKlinikSistemi -- --mcp-stdio`
+- **Canlı Test Ekranı:** Uygulama içindeki `/McpKonsol` sayfasından araçları form doldurarak test edebilirsiniz.
 
 ### Tanımladığım MCP Araçları (5 Araç)
 
@@ -217,3 +215,31 @@ Projede dış kütüphane kullanmadan, **MCP `2024-11-05`** protokolüne uygun k
   }
 }
 ```
+
+---
+
+## 7. Ekran Görüntüleri
+
+- **Ana Sayfa / Panel:**
+  ![Ana Sayfa](VeterinerKlinikSistemi/screenshots/ana_ekran.png)
+
+- **Randevu ve Takvim / Hasta Yönetimi:**
+  ![Randevu Ekranı](VeterinerKlinikSistemi/screenshots/randevu_ekran1.png)
+
+ **Randevu ve Takvim / Hasta Yönetimi:**
+  ![Randevu Ekranı](VeterinerKlinikSistemi/screenshots/randevu_ekran2.png)
+
+- **REST API v1 Yanıtı:**
+  ![REST API](VeterinerKlinikSistemi/screenshots/rest_api1.png)
+
+  - **REST API v1 Yanıtı:**
+  ![REST API](VeterinerKlinikSistemi/screenshots/rest_api2.png)
+
+- **REST API v1 Yanıtı:**
+  ![REST API](VeterinerKlinikSistemi/screenshots/rest_api3.png)
+
+- **MCP İstemcisinden Araç Çağrısı:**
+  ![MCP Çağrısı](VeterinerKlinikSistemi/screenshots/mcp1.png)
+
+  - **MCP İstemcisinden Araç Çağrısı:**
+  ![MCP Çağrısı](VeterinerKlinikSistemi/screenshots/mcp2.png)
