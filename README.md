@@ -148,7 +148,6 @@ Uygulama ilk çalıştığında roller ve örnek hesaplar otomatik olarak oluşt
 - **Üye:** Kayıt ekranından (`/hesap/kayit`) yeni bir üye hesabı oluşturabilirsiniz.
 
 ---
-
 ## 5. REST API v1 Uç Noktaları (`/api/v1/klinik`)
 
 REST API uç noktalarını Minimal API yapısıyla yazdım ve tamamını `.RequireAuthorization()` ile koruma altına aldım. İsteklerin sonucuna göre `200 OK`, `201 Created`, `400 Bad Request`, `403 Forbidden` ve `404 Not Found` durum kodları dönüyor.
@@ -164,7 +163,9 @@ REST API uç noktalarını Minimal API yapısıyla yazdım ve tamamını `.Requi
 | `GET` | `/api/v1/klinik/randevular` | Tarih ve role göre filtrelenmiş randevuları listeler. |
 | `POST` | `/api/v1/klinik/randevular` | Ortak `IRandevuServisi` çakışma kontrolünden geçirerek yeni randevu oluşturur (`201` / `400`). |
 
-### Örnek REST İsteği (`POST /api/v1/klinik/randevular`)
+### Örnek REST İsteği ve Cevabı (`POST /api/v1/klinik/randevular`)
+
+**İstek (`Request`):**
 ```json
 {
   "hayvanId": 1,
@@ -173,6 +174,15 @@ REST API uç noktalarını Minimal API yapısıyla yazdım ve tamamını `.Requi
   "tarih": "2026-12-18",
   "saat": "10:30",
   "sikayet": "Genel muayene ve kontrol"
+}
+```
+
+**Cevap (`201 Created`):**
+```json
+{
+  "randevuId": 104,
+  "durum": "Bekliyor",
+  "mesaj": "Randevu talebi oluşturuldu ve onay bekliyor."
 }
 ```
 
